@@ -11,4 +11,11 @@ if [ -z "$JAVA_BIN" ]; then
   echo "signapk: java not found" >&2
   exit 1
 fi
+# --enable-native-access exists on JDK 24+. Mint VMs are often still on 17 or 21,
+# and those reject the flag before signapk can sign com.android.bt.apex.
+JAVA_SPEC="$("$JAVA_BIN" -XshowSettings:properties -version 2>&1 | awk -F'= *' '/java.specification.version/ { print $2; exit }')"
+JAVA_MAJOR="${JAVA_SPEC%%.*}"
+if [ "$JAVA_SPEC" = "1.8" ] || [ "${JAVA_MAJOR:-0}" -lt 24 ]; then
+  exec "$JAVA_BIN" -Xmx1024M -jar "$DIR/signapk.jar" "$@"
+fi
 exec "$JAVA_BIN" -Xmx1024M --enable-native-access=ALL-UNNAMED -jar "$DIR/signapk.jar" "$@"

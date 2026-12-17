@@ -1501,7 +1501,14 @@ _REZOSS_KERNEL_FROM_CACHE()
     LOGE "Invalid cached kernel version: $KERNEL_VERSION"
     return 1
   fi
-  mapfile -t KERNEL_ZIPS < <(find "$CACHE_DIR" -maxdepth 1 -type f -name "common-5.15.${KERNEL_VERSION}-*.zip" | sort)
+  local KERNEL_ASSET
+  KERNEL_ASSET="$(sed -n 's/^kernel_asset=//p' "$CACHE_DIR/version" | tr -d '\r')"
+  if [[ -n "$KERNEL_ASSET" ]]; then
+    [[ "$KERNEL_ASSET" == "${KERNEL_ASSET##*/}" && "$KERNEL_ASSET" == common-5.15."$KERNEL_VERSION"-*.zip && -f "$CACHE_DIR/$KERNEL_ASSET" ]] || { LOGE "Invalid selected kernel asset"; return 1; }
+    KERNEL_ZIPS=("$CACHE_DIR/$KERNEL_ASSET")
+  else
+    mapfile -t KERNEL_ZIPS < <(find "$CACHE_DIR" -maxdepth 1 -type f -name "common-5.15.${KERNEL_VERSION}-*.zip" | sort)
+  fi
   if [ "${#KERNEL_ZIPS[@]}" -ne 1 ]; then
     LOGE "Expected exactly one cached kernel ZIP for 5.15.$KERNEL_VERSION"
     return 1
@@ -1567,12 +1574,18 @@ PY_CACHE
 )
 
 # =============================================================================
-# Kernel - NPL keeps S23 Edgar + KSU via kernel.sh (not tip ksu-next cache primary)
-# Tip helpers (_REZOSS_KERNEL_FROM_CACHE / ksu-next) remain available for fallback tooling.
+# Kernel - local Edgar kernel and KernelSU-Next CI cache, with online updates
+# Matched to Rezoss-Reza/UN1CA branch sembilan. kernel.sh remains for
+# scripts/patch_kernel_fastboot.sh only; this path does not call it.
+# unica/mods/kernel_engine (carbon GoRhanHee DLKM swap) stays disabled so it
+# cannot replace vendor_boot/DLKM and then get a different boot Image.
 # =============================================================================
-# shellcheck source=unica/mods/rezoss/kernel.sh
-source "$MODPATH/kernel.sh"
-REZOSS_APPLY_KERNEL_PATCHES "edgars+ksu"
+if ! _REZOSS_ARCHIVE_KERNEL; then
+  ABORT "Failed to archive original boot.img and init_boot.img"
+elif ! _REZOSS_KERNEL_FROM_CACHE; then
+  LOGW "Cached kernel/KSU patch failed; restoring archived boot.img and init_boot.img"
+  _REZOSS_RESTORE_ARCHIVED_KERNEL "true" "true"
+fi
 
 # Experimental Wi-Fi modules must match the final selected kernel.
 source "$MODPATH/wondertap/integrate.sh" || return 1

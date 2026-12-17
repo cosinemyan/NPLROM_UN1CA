@@ -1,10 +1,11 @@
-// Compile signapk to Java 21 bytecode. Fedora's `java` alternative is often
-// an older JRE (25) than the JDK used to compile (26). Class file 70 (Java 26)
-// cannot load on Java 25.
+// Compile signapk to Java 17 bytecode. Class file 65 (Java 21) cannot load on
+// the JDK 17 that ships with Linux Mint / Ubuntu 24.04, which is the
+// UnsupportedClassVersionError on com.android.signapk.SignApk. JDK 21 and 25
+// still run class file 61.
 allprojects {
     afterEvaluate {
         tasks.withType(JavaCompile).configureEach {
-            options.release.set(21)
+            options.release.set(17)
         }
     }
 }

@@ -245,10 +245,22 @@ _signapk_ok() {
   [ -f "$BIN_DIR/signapk" ] && [ -f "$BIN_DIR/signapk.jar" ] || return 1
   [ "$(stat -c%s "$BIN_DIR/signapk.jar" 2>/dev/null || echo 0)" -gt 8000000 ] || return 1
   grep -q "Xmx1024M" "$BIN_DIR/signapk" 2>/dev/null || return 1
+  # Class file 65 (Java 21) cannot load on JDK 17.
+  local class_major java_spec java_max
+  class_major="$(unzip -p "$BIN_DIR/signapk.jar" com/android/signapk/SignApk.class 2>/dev/null | od -An -t u1 -j 6 -N 2 | awk '{print $1*256+$2}')"
+  java_spec="$(java -XshowSettings:properties -version 2>&1 | awk -F'= *' '/java.specification.version/ { print $2; exit }')"
+  if [ "$java_spec" = "1.8" ]; then
+    java_max=52
+  elif [ -n "$java_spec" ]; then
+    java_max=$((${java_spec%%.*} + 44))
+  fi
+  if [ -n "${class_major:-}" ] && [ -n "${java_max:-}" ] && [ "$class_major" -gt "$java_max" ]; then
+    return 1
+  fi
 }
 if ! _signapk_ok; then
   if [ -x "$PROJECT_ROOT/external/signapk/gradlew" ]; then
-    echo "[>] Building signapk from external/signapk (UN1CA fat jar, Java 21 bytecode)..."
+    echo "[>] Building signapk from external/signapk (UN1CA fat jar, Java 17 bytecode)..."
     # shellcheck source=/dev/null
     source "$PROJECT_ROOT/tools/ensure_build_jdk.sh"
     (cd "$PROJECT_ROOT/external/signapk" && ./gradlew build --no-daemon \

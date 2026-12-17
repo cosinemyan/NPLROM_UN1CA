@@ -79,4 +79,14 @@ if ! "$SRC_DIR/external/make.sh" --check-tools; then
     "$SRC_DIR/external/make.sh" || return 1
     LOG_STEP_OUT
 fi
+
+# build_dependencies copies this launcher once. A newer tools/signapk must
+# replace out/tools/bin/signapk or Mint JDK 17/21 keep passing
+# --enable-native-access and abort com.android.bt.apex signing.
+if [ -n "${TOOLS_DIR:-}" ] && [ -f "$SRC_DIR/tools/signapk" ] && [ -d "$TOOLS_DIR/bin" ]; then
+    if ! cmp -s "$SRC_DIR/tools/signapk" "$TOOLS_DIR/bin/signapk"; then
+        cp -a "$SRC_DIR/tools/signapk" "$TOOLS_DIR/bin/signapk"
+        chmod +x "$TOOLS_DIR/bin/signapk"
+    fi
+fi
 # ]

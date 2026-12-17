@@ -174,6 +174,20 @@ if ! $SIGNAPK && [ -f "$TOOLS_DIR/bin/signapk.jar" ]; then
         SIGNAPK=true
     fi
 fi
+# Class file 65 (Java 21) fails on JDK 17 with UnsupportedClassVersionError.
+if ! $SIGNAPK && [ -f "$TOOLS_DIR/bin/signapk.jar" ]; then
+    _signapk_major="$(unzip -p "$TOOLS_DIR/bin/signapk.jar" com/android/signapk/SignApk.class 2>/dev/null | od -An -t u1 -j 6 -N 2 | awk '{print $1*256+$2}')"
+    _java_spec="$(java -XshowSettings:properties -version 2>&1 | awk -F'= *' '/java.specification.version/ { print $2; exit }')"
+    if [ "$_java_spec" = "1.8" ]; then
+        _java_max=52
+    elif [ -n "$_java_spec" ]; then
+        _java_max=$((${_java_spec%%.*} + 44))
+    fi
+    if [ -n "${_signapk_major:-}" ] && [ -n "${_java_max:-}" ] && [ "$_signapk_major" -gt "$_java_max" ]; then
+        SIGNAPK=true
+    fi
+    unset _signapk_major _java_spec _java_max
+fi
 
 if [[ "$1" == "--check-tools" ]]; then
     if ! $ANDROID_TOOLS && \

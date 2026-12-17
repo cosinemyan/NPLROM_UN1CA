@@ -42,6 +42,12 @@ BUILD_APEX()
 {
     LOG "- Building ${1//$WORK_DIR/}"
 
+    local APEX_DIR
+    APEX_DIR="$(dirname "$1")"
+    if [ ! -w "$APEX_DIR" ]; then
+        ABORT "Cannot write ${APEX_DIR//$SRC_DIR\//} (owned by $(stat -c '%U:%G' "$APEX_DIR")). Run: sudo chown -R $(id -un):$(id -gn) ${WORK_DIR//$SRC_DIR\//}"
+    fi
+
     mkdir -p "$TMP_DIR/build/apk"
     cp -a "$TMP_DIR/original/META-INF" "$TMP_DIR/build/apk/META-INF"
 
@@ -138,6 +144,12 @@ LOG_MISSING_PATCHES()
 SIGN_APEX()
 {
     LOG "- Signing ${1//$WORK_DIR/}"
+
+    local APEX_DIR
+    APEX_DIR="$(dirname "$1")"
+    if [ ! -w "$APEX_DIR" ]; then
+        ABORT "Cannot write ${APEX_DIR//$SRC_DIR\//} (owned by $(stat -c '%U:%G' "$APEX_DIR")). Run: sudo chown -R $(id -un):$(id -gn) ${WORK_DIR//$SRC_DIR\//}"
+    fi
 
     local CERT_PREFIX="aosp"
     if $ROM_IS_OFFICIAL; then
@@ -293,7 +305,7 @@ SIGN_PAYLOAD
 BUILD_APEX "$WORK_DIR/system/system/apex/com.android.bt.apex"
 SIGN_APEX "$WORK_DIR/system/system/apex/com.android.bt.apex"
 
-rm -rf "$TMP_DIR"
+rm -rf "$TMP_DIR" || LOGW "Failed to remove temporary Bluetooth APEX directory"
 
 unset BLUETOOTH_APK_IN_APEX BLUETOOTH_APK_LOG_PATH BLUETOOTH_APK_PAYLOAD_PATH \
     BLUETOOTH_APK_SYSTEM_PATH SOURCE_FIRMWARE_PATH
