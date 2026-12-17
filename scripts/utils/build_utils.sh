@@ -89,4 +89,13 @@ if [ -n "${TOOLS_DIR:-}" ] && [ -f "$SRC_DIR/tools/signapk" ] && [ -d "$TOOLS_DI
         chmod +x "$TOOLS_DIR/bin/signapk"
     fi
 fi
+
+# Mods that compile Java or link APKs (rezoss local-summary, qwen stub, ...)
+# need an Android SDK with platform 37.0 and build-tools 37.0.0. Install a
+# minimal one under out/tools/android-sdk when the host has none.
+if [ -f "$SRC_DIR/tools/ensure_android_sdk.sh" ]; then
+    # shellcheck source=/dev/null
+    source "$SRC_DIR/tools/ensure_android_sdk.sh" \
+        || LOGW "Android SDK 37.0 is unavailable; mods that compile Java will fail"
+fi
 # ]
