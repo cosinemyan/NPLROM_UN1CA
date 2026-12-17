@@ -293,6 +293,20 @@ fi
 # Nuke HDM service and vendor controller
 APPLY_PATCH "system" "system/framework/services.jar" \
     "$MODPATH/hdm/services.jar/0001-Nuke-Knox-HDM.patch"
+# Remove the HDM/secure-key classes by name. A content patch breaks whenever the
+# downloaded firmware build differs (".source" tags and class bodies change), and
+# the dex split can place them under a different smali_classesN folder.
+for _hdm_rel in \
+        "android/security/securekeygeneration" \
+        "com/samsung/security/securekeyblob" \
+        "vendor/samsung/hardware/khdm"; do
+    find "$APKTOOL_DIR/system/framework/services.jar" -type d -path "*/smali*/$_hdm_rel" \
+        -exec rm -rf {} + 2> /dev/null || true
+done
+find "$APKTOOL_DIR/system/framework/services.jar" -type f -path "*/smali*/com/android/server/enterprise/hdm/*" \
+    \( -name "HdmSakManager*.smali" -o -name "HdmService*.smali" -o -name "HdmSoftwareBlock*.smali" \) \
+    -delete
+unset _hdm_rel
 APPLY_PATCH "system" "system/priv-app/DeviceDiagnostics/DeviceDiagnostics.apk" \
     "$MODPATH/hdm/DeviceDiagnostics.apk/0001-Nuke-Knox-HDM.patch"
 APPLY_PATCH "system" "system/priv-app/ManagedProvisioning/ManagedProvisioning.apk" \
