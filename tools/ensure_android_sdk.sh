@@ -15,7 +15,29 @@ _android_sdk_ok() {
         && [ -x "$1/build-tools/$_ANDROID_SDK_BUILD_TOOLS/aapt2" ] \
         && [ -x "$1/build-tools/$_ANDROID_SDK_BUILD_TOOLS/d8" ] \
         && [ -x "$1/build-tools/$_ANDROID_SDK_BUILD_TOOLS/apksigner" ] \
-        && [ -x "$1/build-tools/$_ANDROID_SDK_BUILD_TOOLS/zipalign" ]
+        && [ -x "$1/build-tools/$_ANDROID_SDK_BUILD_TOOLS/zipalign" ] \
+        && [ -f "$1/build-tools/$_ANDROID_SDK_BUILD_TOOLS/lib64/libc++.so" ]
+}
+
+# zipalign has RUNPATH, which the loader searches after LD_LIBRARY_PATH.
+# npl_menu puts out/tools/lib first, and setup.sh can leave an older libc++.so
+# there. SDK zipalign then loads that copy and dies with
+# "undefined symbol: _ZNSt3__113__hash_memoryEPKvm". Put the SDK's own libc++ first.
+_android_sdk_use() {
+    local lib="$1/build-tools/$_ANDROID_SDK_BUILD_TOOLS/lib64"
+    export ANDROID_HOME="$1"
+    export ANDROID_SDK_ROOT="$1"
+    case ":${LD_LIBRARY_PATH:-}:" in
+        *":$lib:"*) ;;
+        *) export LD_LIBRARY_PATH="$lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ;;
+    esac
+    local za_out
+    za_out="$("$1/build-tools/$_ANDROID_SDK_BUILD_TOOLS/zipalign" 2>&1 || true)"
+    if [[ "$za_out" != *"Zip alignment utility"* ]]; then
+        echo "[!] SDK zipalign cannot start even with $lib/libc++.so" >&2
+        echo "$za_out" >&2
+        return 1
+    fi
 }
 
 _ensure_android_sdk() {
@@ -32,9 +54,8 @@ _ensure_android_sdk() {
             "/usr/lib/android-sdk" \
             "$managed"; do
         if _android_sdk_ok "$cand"; then
-            export ANDROID_HOME="$cand"
-            export ANDROID_SDK_ROOT="$cand"
-            return 0
+            _android_sdk_use "$cand"
+            return $?
         fi
     done
 
@@ -71,10 +92,9 @@ _ensure_android_sdk() {
     fi
 
     if _android_sdk_ok "$managed"; then
-        export ANDROID_HOME="$managed"
-        export ANDROID_SDK_ROOT="$managed"
         echo "[✓] Android SDK installed in ${managed#"$root"/}" >&2
-        return 0
+        _android_sdk_use "$managed"
+        return $?
     fi
 
     echo "[!] Android SDK install finished but required files are missing." >&2
@@ -83,7 +103,7 @@ _ensure_android_sdk() {
 
 _ensure_android_sdk
 _ANDROID_SDK_STATUS=$?
-unset -f _ensure_android_sdk _android_sdk_ok
+unset -f _ensure_android_sdk _android_sdk_ok _android_sdk_use
 unset _ANDROID_SDK_PLATFORM _ANDROID_SDK_BUILD_TOOLS _ANDROID_CMDLINE_TOOLS_URL
 # shellcheck disable=SC2317
 return "$_ANDROID_SDK_STATUS" 2> /dev/null || exit "$_ANDROID_SDK_STATUS"

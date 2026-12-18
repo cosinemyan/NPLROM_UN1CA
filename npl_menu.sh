@@ -439,6 +439,22 @@ step_check_deps() {
     echo -e "  ${YELLOW}⚠${RESET}  samloader  ${DIM}(not installed)${RESET}"
     all_ok=false
   fi
+  local sdk_ok=false
+  local sdk_cand
+  for sdk_cand in "${ANDROID_HOME:-}" "${HOME:-}/Android/Sdk" "$TOOLS_DIR/android-sdk"; do
+    if [ -f "$sdk_cand/platforms/android-37.0/android.jar" ] \
+        && [ -x "$sdk_cand/build-tools/37.0.0/zipalign" ] \
+        && [ -f "$sdk_cand/build-tools/37.0.0/lib64/libc++.so" ]; then
+      sdk_ok=true
+      break
+    fi
+  done
+  if $sdk_ok; then
+    echo -e "  ${GREEN}✔${RESET}  Android SDK 37"
+  else
+    echo -e "  ${YELLOW}⚠${RESET}  Android SDK 37  ${DIM}(will install into out/tools/android-sdk)${RESET}"
+    all_ok=false
+  fi
 
   echo ""
   echo -e "  ${DIM}This runs ./tools/setup.sh — host packages (dnf/apt/pacman/zypper), submodules, then UN1CA tools.${RESET}"

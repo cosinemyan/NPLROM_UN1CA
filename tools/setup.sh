@@ -320,6 +320,21 @@ else
   echo "[!] mke2fs.android missing — APEX/ext4 rebuilds will fail until build_dependencies succeeds"
 fi
 
+# Mods compile Java against Android SDK 37. Install it here, during Step 0,
+# and check zipalign with out/tools/lib on LD_LIBRARY_PATH — the same order
+# the ROM build uses. An older libc++.so in that directory otherwise makes
+# SDK zipalign die with an undefined __hash_memory symbol.
+echo "[>] Checking Android SDK 37..."
+export SRC_DIR="$PROJECT_ROOT"
+export OUT_DIR="$PROJECT_ROOT/out"
+export LD_LIBRARY_PATH="$LIB_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# shellcheck source=/dev/null
+if source "$PROJECT_ROOT/tools/ensure_android_sdk.sh"; then
+  echo "[✓] Android SDK at $ANDROID_HOME (zipalign starts)"
+else
+  echo "[!] Android SDK 37 is missing or zipalign cannot start. Java-built mods will fail."
+fi
+
 echo "=========================================="
 echo " Toolchain setup completed!"
 echo " PATH should include: $BIN_DIR"
