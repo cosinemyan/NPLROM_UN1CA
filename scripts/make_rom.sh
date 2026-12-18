@@ -152,9 +152,10 @@ if $BUILD_ROM; then
         # with no error after "Building resources with aapt2...".
         MAX_APKTOOL_JOBS=1
         MEM_TOTAL_KB="$(awk '/MemTotal/ { print $2 }' /proc/meminfo)"
-        if [ "${MEM_TOTAL_KB:-0}" -ge 16777216 ]; then
+        # A VM given 16 GiB usually reports a little under 16777216 KB.
+        if [ "${MEM_TOTAL_KB:-0}" -ge 15000000 ]; then
             MAX_APKTOOL_JOBS=4
-        elif [ "${MEM_TOTAL_KB:-0}" -ge 12582912 ]; then
+        elif [ "${MEM_TOTAL_KB:-0}" -ge 11500000 ]; then
             MAX_APKTOOL_JOBS=2
         fi
         LOG "- Rebuilding at most ${MAX_APKTOOL_JOBS} APK/JAR at a time"
