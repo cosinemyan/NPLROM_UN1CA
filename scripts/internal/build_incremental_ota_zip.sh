@@ -5,7 +5,7 @@
 # [
 source "$SRC_DIR/scripts/utils/install_utils.sh" || exit 1
 
-TMP_DIR="$OUT_DIR/target/$TARGET_CODENAME/zip"
+TMP_DIR="${UNICA_OTA_TMP_DIR:-$OUT_DIR/target/$TARGET_CODENAME/zip}"
 
 PRIVATE_KEY_PATH="$SRC_DIR/security/"
 PUBLIC_KEY_PATH="$SRC_DIR/security/"
@@ -527,17 +527,46 @@ PRINT_BUILD_INFO "$SOURCE_BUILD_INFO" "$TARGET_BUILD_INFO" > "$TMP_DIR/build_inf
 LOG "- Generating OTA metadata"
 GENERATE_OTA_METADATA
 
-if [ -d "$SRC_DIR/target/$TARGET_CODENAME/installer/root" ]; then
-    LOG "- Copying target custom install files"
-    EVAL "cp -a \"$SRC_DIR/target/$TARGET_CODENAME/installer/root/\"* \"$TMP_DIR\"" || exit 1
+if [ "${UNICA_OTA_RELEASE_INSTALLER:-}" ]; then
+    # Use the target release installer, then apply the current OTA wrapper.
+    python3 "$SRC_DIR/scripts/internal/release_zip_ota.py" installer \
+        "$UNICA_OTA_RELEASE_INSTALLER" "$TMP_DIR" || exit 1
+else
+    if [ -d "$SRC_DIR/target/$TARGET_CODENAME/installer/root" ]; then
+        LOG "- Copying target custom install files"
+        EVAL "cp -a \"$SRC_DIR/target/$TARGET_CODENAME/installer/root/\"* \"$TMP_DIR\"" || exit 1
+    fi
+
+    if [ -f "$SRC_DIR/target/$TARGET_CODENAME/installer/customize.sh" ]; then
+        LOG_STEP_IN "- Running target custom install script"
+        (
+        . "$SRC_DIR/target/$TARGET_CODENAME/installer/customize.sh"
+        ) || exit 1
+        LOG_STEP_OUT
+    fi
 fi
 
-if [ -f "$SRC_DIR/target/$TARGET_CODENAME/installer/customize.sh" ]; then
-    LOG_STEP_IN "- Running target custom install script"
-    (
-    . "$SRC_DIR/target/$TARGET_CODENAME/installer/customize.sh"
-    ) || exit 1
-    LOG_STEP_OUT
+if [ "${UNICA_OTA_RELEASE_INSTALLER:-}" ]; then
+    LOG "- Adding signed updater identity and recovery cancellation"
+    if [ ! -f "$TMP_DIR/META-INF/com/google/android/update-binary.unica" ]; then
+        cp -a "$TMP_DIR/META-INF/com/google/android/update-binary" \
+            "$TMP_DIR/META-INF/com/google/android/update-binary.unica" || exit 1
+    fi
+    cp -a "$SRC_DIR/unica/mods/settings/ota/update-binary-wrapper.sh" \
+        "$TMP_DIR/META-INF/com/google/android/update-binary" || exit 1
+    chmod 0755 "$TMP_DIR/META-INF/com/google/android/update-binary"
+    mkdir -p "$TMP_DIR/unica/ota"
+    cp -a "$SRC_DIR/unica/mods/settings/ota/hooks.sh" \
+        "$SRC_DIR/unica/mods/settings/ota/cancel" "$TMP_DIR/unica/ota/" || exit 1
+    chmod 0755 "$TMP_DIR/unica/ota/hooks.sh" "$TMP_DIR/unica/ota/cancel"
+    # signapk -w replaces this entry with the same certificate after metadata
+    # generation. Stage it now so the updater's signed entry list covers it.
+    if ! $DEBUG || $ROM_IS_OFFICIAL; then
+        mkdir -p "$TMP_DIR/META-INF/com/android" || exit 1
+        cp "$PUBLIC_KEY_PATH" "$TMP_DIR/META-INF/com/android/otacert" || exit 1
+    fi
+    python3 "$SRC_DIR/scripts/internal/ota_metadata.py" package \
+        "$TMP_DIR" "$SOURCE_ZIP" "$TARGET_ZIP" || exit 1
 fi
 
 LOG "- Creating zip"

@@ -38,6 +38,7 @@ unica/mods/settings/system/bin/unica-battery binary
 unica/mods/settings/system/bin/unica-gpu binary
 unica/mods/settings/system/bin/unica-movecert binary
 unica/mods/settings/system/bin/unica-ota-stage binary
+unica/mods/settings/ota/cancel binary
 unica/mods/settings/system/bin/unica-troubleshooting binary
 unica/mods/settings/system/etc/unica/gpu/restore binary
 unica/mods/tee-simulator/payload/system/bin/unica-teesim-inject binary

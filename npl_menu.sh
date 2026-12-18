@@ -804,6 +804,7 @@ step_build_rom() {
     echo -e "  ${BOLD}[1]${RESET}  Normal build  ${DIM}(make_rom -z; skips if no skin/target changes)${RESET}"
     echo -e "  ${BOLD}[2]${RESET}  Force rebuild  ${DIM}(-f -z; wipes apktool + .completed)${RESET}"
     echo -e "  ${BOLD}[3]${RESET}  Wipe apktool only, then force rebuild"
+    echo -e "  ${BOLD}[4]${RESET}  Build OTA from the two newest full ZIP releases"
     echo -e "  ${BOLD}[0]${RESET}  Back to main menu"
     echo ""
     echo -e -n "  ${BOLD}Choice [1]:${RESET} "
@@ -812,6 +813,33 @@ step_build_rom() {
     case "$build_choice" in
       0|q|Q|b|B) return ;;
     esac
+
+    if [[ "$build_choice" == "4" ]]; then
+        echo -e "\n  ${CYAN}▶ source buildenv.sh ${SELECTED_TARGET} && scripts/build_release_ota.sh --auto${RESET}"
+        echo -e "  ${DIM}Logging to out/.npl_last_build.log${RESET}\n"
+        mkdir -p "$OUT_DIR"
+        export SRC_DIR OUT_DIR FW_DIR TMP_DIR WORK_DIR APKTOOL_DIR TOOLS_DIR SECURITY_DIR ODIN_DIR
+        export TARGET_CODENAME TARGET_MODEL TARGET_DEFAULT_CSC TARGET_OS_SINGLE_SYSTEM_IMAGE
+        export SOURCE_FIRMWARE TARGET_FIRMWARE SOURCE_EXTRA_FIRMWARES TARGET_EXTRA_FIRMWARES
+        export ROM_IS_OFFICIAL NPL_VERSION NPL_CODENAME NPL_MAINTAINER NPL_BUILD_TYPE FW_MODE
+        export TARGET_CACHE_PARTITION_SIZE DEBUG
+        set +e
+        "$SRC_DIR/scripts/build_release_ota.sh" --auto 2>&1 | tee "$build_log"
+        build_rc="${PIPESTATUS[0]}"
+        set -e
+        echo ""
+        if [ "$build_rc" -eq 0 ]; then
+          echo -e "  ${GREEN}✔ OTA package finished.${RESET}"
+        else
+          echo -e "  ${YELLOW}OTA build failed. Need two full ${SELECTED_TARGET} ZIP releases in out/.${RESET}"
+        fi
+        print_build_artifacts
+        echo -e "  ${DIM}Full log: out/.npl_last_build.log${RESET}"
+        echo ""
+        echo -e -n "  ${BOLD}Choice:${RESET} "
+        read -r post_choice
+        return
+    fi
 
     local flags=("-z")
     case "$build_choice" in

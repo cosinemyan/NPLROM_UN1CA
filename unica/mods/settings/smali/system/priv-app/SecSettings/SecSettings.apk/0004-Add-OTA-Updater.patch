@@ -665,7 +665,7 @@ new file mode 100644
 +
 +
 +# static fields
-+.field private static final FOLDER:Ljava/lang/String; = "1AwB5M1gD24vCJm97u0CtZSdWzF0Vus7B"
++.field private static final FOLDER:Ljava/lang/String; = "1XKW0GVcHewpJlWBnhBOlgiIDysQTXvOS"
 +
 +.field private static final REQUEST:Ljava/io/File;
 +
@@ -1513,7 +1513,7 @@ new file mode 100644
 +    .line 99
 +    new-instance v0, Landroid/content/Intent;
 +
-+    const-string v1, "https://drive.google.com/drive/folders/1AwB5M1gD24vCJm97u0CtZSdWzF0Vus7B?usp=sharing"
++    const-string v1, "https://drive.google.com/drive/folders/1XKW0GVcHewpJlWBnhBOlgiIDysQTXvOS?usp=sharing"
 +
 +    invoke-static {v1}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
 +
@@ -3337,7 +3337,7 @@ new file mode 100644
 +.end method
 +
 +.method static compatible(Lorg/json/JSONObject;)V
-+    .registers 5
++    .registers 6
 +    .annotation system Ldalvik/annotation/Throws;
 +        value = {
 +            Ljava/lang/Exception;
@@ -3351,6 +3351,27 @@ new file mode 100644
 +
 +    move-result-object v0
 +
++    const-string v1, "device"
++
++    invoke-virtual {p0, v1}, Lorg/json/JSONObject;->getString(Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-nez v1, :cond_device
++
++    new-instance v1, Ljava/io/IOException;
++
++    const-string v2, "This update is for a different device"
++
++    invoke-direct {v1, v2}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
++
++    throw v1
++
++    :cond_device
 +    const-string v1, "ro.unica.timestamp"
 +
 +    invoke-static {v1}, Lio/mesalabs/unica/ota/OtaPackage;->prop(Ljava/lang/String;)Ljava/lang/String;
@@ -3673,7 +3694,7 @@ new file mode 100644
 +
 +    new-instance v4, Ljava/security/spec/X509EncodedKeySpec;
 +
-+    const-string v5, "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvMcVkmUfDQWuPj8DuYAWf06Sn92IP00vi6mYs5+B4CKtr4ARAe/REA6qcmVNTZjQH69s2edrehN3TrR6HONVfYCdMwprk2RgQxiNpbUsqjfiNRNb+ypHUAzVogwewo+z0NmfV65wrJbmcxlL2bSRuD1DlSHZNd36pW6LtQMiCxeNf+iMA/BJeopjLkESIjJVDmsXHE1jKNtYX+RCL/CN8FK7V6i0hoDhLmfvph/u3ZXtAS/IyOBRKiTLCHWrMTLZozJsLgKs1EIwLrw5InqwVZIH8M/QyvTfDpXcZZcD2D7tBuFYKTLO3ovR1TQnTe8kUoD85UvOYVlhdUnf8HpoSxxLVpWu1eApV00vnzPR/oVGPyFldTEhSG4t1GZUy8EWFVQydDCJPe9aOWrsReo2Avyo8KQ0ibYDZR84nB30ylhuAzTrJ/NgEjaZv6U0cY67OkQjKPxKtZJPErclgRH3R584TNlIV1OwKwX0RklBRK5+CXHgghOYTxXvV0J794JrAgMBAAE="
++    const-string v5, "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA0CSTDLKbOIyzgeNBBm7A+ez/kb9ol1T9E/3KizzuD5GSt/Xd+mTj99PbIUJrIdNcgP+QOVuZ7DH+acNDC21O2j+OqfNGVLg+xAApoCK7dGBdHoUx+tWZZIHsWpC+uMh7+YbXajQVzIt1z1yM6GT4bCC0YHhyOfdmbUkxJ0/J+Ni/Ekii4oap6t/M0hWCoLOFeQUjcEatfU7i7biHLPSHYiqCegqHOXrMWj7gIlBKhV1D4Ee17Y1fX2s2S3DpqgTloGti1EI7puLuiIysFrAVd1z6IrIKYI2rtee3xBwQkUcZSAGPmU8qmkvH+k+nzqjxgGz/Rem851SGe5HfC42hZ1x6+oNaU1yXyR9XtLU2a6LQj3UrY+rcUWPBmkJE0kqxMMkJmuQejpmwod7t29CEDIUacBYzKs7IIniw75qh5rfblkNy2BefuSuE4PEq9KM/SeQ+8AiQxv59t15xpXa16weoH0NsNRlfmq9UfqKSaG3Up1b6vRrNL65loYLDHAyhAgMBAAE="
 +
 +    invoke-static {v5, v1}, Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
 +
@@ -3739,6 +3760,22 @@ new file mode 100644
 +
 +    move-result-object p0
 +
++    const-string v1, "dm1q"
++
++    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-nez v1, :cond_device
++
++    const-string v1, "dm2q"
++
++    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v1
++
++    if-nez v1, :cond_device
++
 +    const-string v1, "dm3q"
 +
 +    invoke-virtual {v1, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -3746,6 +3783,13 @@ new file mode 100644
 +    move-result p0
 +
 +    if-eqz p0, :cond_6a
++
++    goto :cond_device_ok
++
++    :cond_device
++    nop
++
++    :cond_device_ok
 +
 +    .line 21
 +    return-object v0
@@ -4144,6 +4188,22 @@ new file mode 100644
 +    .end annotation
 +
 +    .line 5
++    const-string v0, "dm1q"
++
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v0
++
++    if-nez v0, :cond_device
++
++    const-string v0, "dm2q"
++
++    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v0
++
++    if-nez v0, :cond_device
++
 +    const-string v0, "dm3q"
 +
 +    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
@@ -4151,6 +4211,13 @@ new file mode 100644
 +    move-result p0
 +
 +    if-eqz p0, :cond_47
++
++    goto :cond_device_ok
++
++    :cond_device
++    nop
++
++    :cond_device_ok
 +
 +    .line 6
 +    const-string p0, "[0-9]+"
@@ -4230,7 +4297,7 @@ new file mode 100644
 +    :cond_47
 +    new-instance p0, Ljava/io/IOException;
 +
-+    const-string p1, "OTA installation is supported only on dm3q"
++    const-string p1, "OTA installation is supported only on dm1q, dm2q and dm3q"
 +
 +    invoke-direct {p0, p1}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
 +
@@ -4248,7 +4315,7 @@ new file mode 100644
 +
 +
 +# static fields
-+.field static final KEY:Ljava/lang/String; = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvMcVkmUfDQWuPj8DuYAWf06Sn92IP00vi6mYs5+B4CKtr4ARAe/REA6qcmVNTZjQH69s2edrehN3TrR6HONVfYCdMwprk2RgQxiNpbUsqjfiNRNb+ypHUAzVogwewo+z0NmfV65wrJbmcxlL2bSRuD1DlSHZNd36pW6LtQMiCxeNf+iMA/BJeopjLkESIjJVDmsXHE1jKNtYX+RCL/CN8FK7V6i0hoDhLmfvph/u3ZXtAS/IyOBRKiTLCHWrMTLZozJsLgKs1EIwLrw5InqwVZIH8M/QyvTfDpXcZZcD2D7tBuFYKTLO3ovR1TQnTe8kUoD85UvOYVlhdUnf8HpoSxxLVpWu1eApV00vnzPR/oVGPyFldTEhSG4t1GZUy8EWFVQydDCJPe9aOWrsReo2Avyo8KQ0ibYDZR84nB30ylhuAzTrJ/NgEjaZv6U0cY67OkQjKPxKtZJPErclgRH3R584TNlIV1OwKwX0RklBRK5+CXHgghOYTxXvV0J794JrAgMBAAE="
++.field static final KEY:Ljava/lang/String; = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA0CSTDLKbOIyzgeNBBm7A+ez/kb9ol1T9E/3KizzuD5GSt/Xd+mTj99PbIUJrIdNcgP+QOVuZ7DH+acNDC21O2j+OqfNGVLg+xAApoCK7dGBdHoUx+tWZZIHsWpC+uMh7+YbXajQVzIt1z1yM6GT4bCC0YHhyOfdmbUkxJ0/J+Ni/Ekii4oap6t/M0hWCoLOFeQUjcEatfU7i7biHLPSHYiqCegqHOXrMWj7gIlBKhV1D4Ee17Y1fX2s2S3DpqgTloGti1EI7puLuiIysFrAVd1z6IrIKYI2rtee3xBwQkUcZSAGPmU8qmkvH+k+nzqjxgGz/Rem851SGe5HfC42hZ1x6+oNaU1yXyR9XtLU2a6LQj3UrY+rcUWPBmkJE0kqxMMkJmuQejpmwod7t29CEDIUacBYzKs7IIniw75qh5rfblkNy2BefuSuE4PEq9KM/SeQ+8AiQxv59t15xpXa16weoH0NsNRlfmq9UfqKSaG3Up1b6vRrNL65loYLDHAyhAgMBAAE="
 +
 +
 +# direct methods
