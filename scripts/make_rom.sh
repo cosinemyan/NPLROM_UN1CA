@@ -147,7 +147,22 @@ if $BUILD_ROM; then
         LOG "- Cleaning apktool patch leftovers"
         find "$APKTOOL_DIR" -type f \( -name "*.orig" -o -name "*.rej" \) -delete
 
+        # Each apktool rebuild starts a 1 GiB JVM plus aapt2. Starting every
+        # APK at once exhausts an 8 GiB VM: swap fills, and aapt2 is killed
+        # with no error after "Building resources with aapt2...".
+        MAX_APKTOOL_JOBS=1
+        MEM_TOTAL_KB="$(awk '/MemTotal/ { print $2 }' /proc/meminfo)"
+        if [ "${MEM_TOTAL_KB:-0}" -ge 16777216 ]; then
+            MAX_APKTOOL_JOBS=4
+        elif [ "${MEM_TOTAL_KB:-0}" -ge 12582912 ]; then
+            MAX_APKTOOL_JOBS=2
+        fi
+        LOG "- Rebuilding at most ${MAX_APKTOOL_JOBS} APK/JAR at a time"
+
         while IFS= read -r f; do
+            while [ "$(jobs -rp | wc -l)" -ge "$MAX_APKTOOL_JOBS" ]; do
+                wait -n || exit 1
+            done
             f="${f/$APKTOOL_DIR\//}"
             PARTITION="$(cut -d "/" -f 1 -s <<< "$f")"
             if [[ "$PARTITION" == "system" ]]; then
