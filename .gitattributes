@@ -21,6 +21,27 @@
 *.cube binary
 *.dlc binary
 *.zip binary
+*.mp3 binary
+*.ko binary
+*.tar.gz binary
+*.der binary
+*.bat binary
+*.pte.[0-9][0-9] binary
+
+# Extensionless binaries. The default text rule would strip CRLF bytes.
+unica/mods/hermes_fzh3_compat/vendor/bin/hermesd binary
+unica/mods/rezoss/bootanimation_zip/system/bin/bootanimation_zip binary
+unica/mods/rezoss/ksu-next/magiskboot binary
+unica/mods/rezoss/local-summary-service/system/bin/unica-summary-llama-server binary
+unica/mods/rezoss/vendor/bin/mosey_server binary
+unica/mods/settings/system/bin/unica-battery binary
+unica/mods/settings/system/bin/unica-gpu binary
+unica/mods/settings/system/bin/unica-movecert binary
+unica/mods/settings/system/bin/unica-ota-stage binary
+unica/mods/settings/system/bin/unica-troubleshooting binary
+unica/mods/settings/system/etc/unica/gpu/restore binary
+unica/mods/tee-simulator/payload/system/bin/unica-teesim-inject binary
+unica/mods/volumeup-action/payload/system/bin/unica-volumeup binary
 
 # ROM-specific prebuilt blobs
 prebuilts/bootable/deprecated-ota/updater binary
