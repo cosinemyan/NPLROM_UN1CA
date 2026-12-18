@@ -20,6 +20,7 @@
 *.bcube binary
 *.cube binary
 *.dlc binary
+*.zip binary
 
 # ROM-specific prebuilt blobs
 prebuilts/bootable/deprecated-ota/updater binary
