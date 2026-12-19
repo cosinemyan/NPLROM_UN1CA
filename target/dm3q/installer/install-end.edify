@@ -1,0 +1,2 @@
+ui_print("Full Patching vbmeta.img img...");
+package_extract_file("vbmeta.img", "/dev/block/bootdevice/by-name/vbmeta");

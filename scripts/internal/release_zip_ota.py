@@ -173,7 +173,7 @@ def convert(release, directory):
                     source_fingerprint=meta['post-build'], use_dynamic_partitions='true',
                     super_partition_group=group[0])
         info[f'super_{group[0]}_group_size'] = group[1]
-        for name in ('boot.img', 'dt.img', 'dtbo.img', 'init_boot.img', 'vendor_boot.img', 'unsparse_super_empty.img'):
+        for name in ('boot.img', 'dt.img', 'dtbo.img', 'init_boot.img', 'vendor_boot.img', 'unsparse_super_empty.img', 'vbmeta.img'):
             if name in names:
                 with z.open(name) as source, (directory / name).open('wb') as target:
                     shutil.copyfileobj(source, target)
@@ -197,7 +197,7 @@ def installer(release, directory):
                 continue
             if name.startswith('META-INF/') and not name.startswith('META-INF/com/google/android/'):
                 continue
-            if name == 'dynamic_partitions_op_list' or name.endswith(('.img', '.transfer.list', '.new.dat', '.new.dat.br', '.patch.dat')):
+            if name != 'vbmeta.img' and (name == 'dynamic_partitions_op_list' or name.endswith(('.img', '.transfer.list', '.new.dat', '.new.dat.br', '.patch.dat'))):
                 continue
             path = PurePosixPath(name)
             if path.is_absolute() or '..' in path.parts:

@@ -559,6 +559,17 @@ if [ "${UNICA_OTA_RELEASE_INSTALLER:-}" ]; then
     cp -a "$SRC_DIR/unica/mods/settings/ota/hooks.sh" \
         "$SRC_DIR/unica/mods/settings/ota/cancel" "$TMP_DIR/unica/ota/" || exit 1
     chmod 0755 "$TMP_DIR/unica/ota/hooks.sh" "$TMP_DIR/unica/ota/cancel"
+fi
+
+if [ -f "$SRC_DIR/target/$TARGET_CODENAME/installer/install-end.edify" ] && \
+    grep -q 'package_extract_file("vbmeta.img"' "$SRC_DIR/target/$TARGET_CODENAME/installer/install-end.edify"; then
+    if [ ! -f "$TMP_DIR/vbmeta.img" ]; then
+        LOGE "vbmeta.img is missing from the OTA package"
+        exit 1
+    fi
+fi
+
+if [ "${UNICA_OTA_RELEASE_INSTALLER:-}" ]; then
     # signapk -w replaces this entry with the same certificate after metadata
     # generation. Stage it now so the updater's signed entry list covers it.
     if ! $DEBUG || $ROM_IS_OFFICIAL; then
