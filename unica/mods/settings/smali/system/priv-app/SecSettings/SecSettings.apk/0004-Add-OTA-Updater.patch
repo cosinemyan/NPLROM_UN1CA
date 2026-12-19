@@ -3320,7 +3320,7 @@ diff --git a/smali_classes4/io/mesalabs/unica/ota/OtaPackage.smali b/smali_class
 new file mode 100644
 --- /dev/null
 +++ b/smali_classes4/io/mesalabs/unica/ota/OtaPackage.smali
-@@ -0,0 +1,793 @@
+@@ -0,0 +1,837 @@
 +.class final Lio/mesalabs/unica/ota/OtaPackage;
 +.super Ljava/lang/Object;
 +.source "OtaPackage.java"
@@ -4163,7 +4163,7 @@ diff --git a/smali_classes4/io/mesalabs/unica/ota/OtaRules.smali b/smali_classes
 new file mode 100644
 --- /dev/null
 +++ b/smali_classes4/io/mesalabs/unica/ota/OtaRules.smali
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,139 @@
 +.class final Lio/mesalabs/unica/ota/OtaRules;
 +.super Ljava/lang/Object;
 +.source "OtaRules.java"
