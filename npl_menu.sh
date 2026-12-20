@@ -43,6 +43,7 @@ NPL_MAINTAINER="Cosine"
 # ─── State Tracking ────────────────────────────────────────────────────────────
 SELECTED_TARGET=""
 FW_MODE="qssi"   # qssi = UN1CA shared base; native = SOURCE=TARGET (per-device)
+NPL_DEBUG="${NPL_DEBUG:-false}"   # true = source buildenv.sh --debug (adb on boot, userdebug fingerprint)
 STEP_DEPS=false
 STEP_ENV=false
 STEP_FW_DOWNLOADED=false
@@ -112,7 +113,9 @@ init_target() {
   if [ -z "$target" ] || [ ! -d "$SRC_DIR/target/$target" ]; then
     return 1
   fi
-  source "$SRC_DIR/buildenv.sh" "$target" || return 1
+  local env_args=()
+  [ "$NPL_DEBUG" = "true" ] && env_args+=("--debug")
+  source "$SRC_DIR/buildenv.sh" "${env_args[@]}" "$target" || return 1
   SELECTED_TARGET="$target"
   apply_fw_mode "$FW_MODE" || return 1
   return 0
@@ -805,6 +808,7 @@ step_build_rom() {
     echo -e "  ${BOLD}[2]${RESET}  Force rebuild  ${DIM}(-f -z; wipes apktool + .completed)${RESET}"
     echo -e "  ${BOLD}[3]${RESET}  Wipe apktool only, then force rebuild"
     echo -e "  ${BOLD}[4]${RESET}  Build OTA from the two newest full ZIP releases"
+    echo -e "  ${BOLD}[5]${RESET}  Debug force rebuild  ${DIM}(--debug -f -z; adb + logcat during boot, unsigned zip)${RESET}"
     echo -e "  ${BOLD}[0]${RESET}  Back to main menu"
     echo ""
     echo -e -n "  ${BOLD}Choice [1]:${RESET} "
@@ -850,9 +854,22 @@ step_build_rom() {
         rm -f "$OUT_DIR/target/$SELECTED_TARGET/work_dir/.completed"
         flags=("-f" "-z")
         ;;
+      5)
+        NPL_DEBUG=true
+        if ! init_target "$SELECTED_TARGET"; then
+          NPL_DEBUG=false
+          echo -e "  ${RED}buildenv --debug failed${RESET}"
+          press_enter
+          return
+        fi
+        NPL_DEBUG=false
+        flags=("-f" "-z")
+        ;;
     esac
 
-    echo -e "\n  ${CYAN}▶ source buildenv.sh ${SELECTED_TARGET} && npl make_rom ${flags[*]}${RESET}"
+    local env_flag=""
+    $DEBUG && env_flag="--debug "
+    echo -e "\n  ${CYAN}▶ source buildenv.sh ${env_flag}${SELECTED_TARGET} && npl make_rom ${flags[*]}${RESET}"
     echo -e "  ${DIM}Logging to out/.npl_last_build.log${RESET}\n"
 
     mkdir -p "$OUT_DIR"
