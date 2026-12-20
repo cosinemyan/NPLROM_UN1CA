@@ -8,6 +8,7 @@
 #   --edit          pause so you can edit the extracted build.prop
 #   --inject        write a new ZIP with vendor files replaced
 #   --inject-only   reuse already-converted vendor.* (skip unpack/repack)
+#   --img           also write raw vendor.img (alone: skip .dat/.br conversion)
 #   --output DIR    default: $OUT_DIR/vendor_patch
 
 set -euo pipefail
@@ -34,6 +35,7 @@ DO_EDIT=false
 DO_INJECT=false
 DO_INJECT_ONLY=false
 DO_REPACK=false
+DO_IMG=false
 OUTPUT_DIR="$OUT_DIR/vendor_patch"
 SDAT2IMG="$SRC_DIR/scripts/utils/sdat2img.py"
 ZIP_REPLACE="$SRC_DIR/scripts/utils/zip_replace_root.py"
@@ -47,6 +49,7 @@ usage() {
   echo "  --inject      write a new zip with vendor files replaced (Zip64-safe)" >&2
   echo "  --inject-only skip convert; inject already-built vendor.* into the zip" >&2
   echo "  --repack      copy vendor.* into the extracted ROM folder and zip it" >&2
+  echo "  --img         also write raw vendor.img (alone: skip .dat/.br conversion)" >&2
   echo "  --output DIR  replacement files (default: out/vendor_patch)" >&2
   exit 1
 }
@@ -67,6 +70,7 @@ while [ "$#" -gt 0 ]; do
     --inject) DO_INJECT=true ;;
     --inject-only) DO_INJECT=true; DO_INJECT_ONLY=true ;;
     --repack) DO_REPACK=true ;;
+    --img) DO_IMG=true ;;
     --output)
       shift
       [ -n "${1:-}" ] || usage
@@ -447,6 +451,14 @@ repack_vendor() {
   local blocks=$((ORIG_SIZE / BLOCK_SIZE))
   [ $((ORIG_SIZE % BLOCK_SIZE)) -eq 0 ] || die "vendor.img size is not a 4096-byte multiple"
 
+  if $DO_IMG; then
+    cp -a "$img" "$OUTPUT_DIR/vendor.img"
+    ok "Wrote $OUTPUT_DIR/vendor.img ($ORIG_SIZE bytes)"
+    if ! $DO_INJECT && ! $DO_REPACK; then
+      return 0
+    fi
+  fi
+
   log "Writing transfer.list + vendor.new.dat"
   {
     echo "4"
@@ -673,9 +685,17 @@ if $DO_REPACK; then
 fi
 
 echo ""
+if $DO_IMG; then
+  echo -e "  ${BOLD}Raw image:${RESET} ${CYAN}$OUTPUT_DIR/vendor.img${RESET}"
+  echo -e "  ${DIM}TWRP: adb push vendor.img /tmp/ && adb shell dd if=/tmp/vendor.img of=/dev/block/mapper/vendor${RESET}"
+  echo -e "  ${DIM}fastbootd: fastboot flash vendor vendor.img${RESET}"
+  echo ""
+fi
 if $DO_INJECT || $DO_REPACK; then
   echo -e "  ${BOLD}Flash the *_vendorpatch.zip this script just wrote.${RESET}"
   echo -e "  ${DIM}Do not zip the folder again by hand.${RESET}"
+elif $DO_IMG; then
+  :
 else
   echo -e "  ${BOLD}Drop these into the working ZIP (replace same names at zip root):${RESET}"
   echo -e "    ${CYAN}vendor.new.dat.br${RESET}"
