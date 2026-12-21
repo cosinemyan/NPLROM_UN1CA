@@ -840,7 +840,8 @@ unset -f _REZOSS_ENSURE_LOG_VIDEO_FILTER_SELINUX _REZOSS_ENSURE_BOOTANIMATION_SE
 # =============================================================================
 # Build Display Branding
 # =============================================================================
-NOW_BUILD="UN1CA-ROM built by Rezoss on $(GET_PROP "system" "ro.build.PDA")"
+eval "$(grep "^export NPL_" "$SRC_DIR/unica/configs/version.sh")"
+NOW_BUILD="NPL ROM ${NPL_VERSION:-1.0-STABLE} built by ${NPL_MAINTAINERS:-${NPL_MAINTAINER:-Cosine}} on $(GET_PROP "system" "ro.build.PDA")"
 SET_PROP "system" "ro.build.display.id" "${NOW_BUILD}"
 SET_PROP "product" "ro.build.display.id" "${NOW_BUILD}"
 
