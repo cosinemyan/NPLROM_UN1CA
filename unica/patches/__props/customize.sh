@@ -10,6 +10,17 @@ EVAL "echo \"ro.unica.timestamp u:object_r:build_prop:s0 exact string\" >> \"$WO
 SET_PROP "system" "ro.unica.device" "$TARGET_CODENAME"
 EVAL "echo \"ro.unica.device u:object_r:build_prop:s0 exact string\" >> \"$WORK_DIR/system/system/etc/selinux/plat_property_contexts\""
 
+# NPL identity shown in NPL Settings (maintainers, build date)
+eval "$(grep "^export NPL_" "$SRC_DIR/unica/configs/version.sh")"
+SET_PROP "system" "ro.npl.version" "${NPL_VERSION:-1.0-STABLE}"
+SET_PROP "system" "ro.npl.maintainer" "${NPL_MAINTAINER:-Cosine}"
+SET_PROP "system" "ro.npl.maintainers" "${NPL_MAINTAINERS:-${NPL_MAINTAINER:-Cosine}}"
+SET_PROP "system" "ro.npl.build.date" "$(date -d "@$ROM_BUILD_TIMESTAMP" +%Y-%m-%d)"
+for p in ro.npl.version ro.npl.maintainer ro.npl.maintainers ro.npl.build.date; do
+    EVAL "echo \"$p u:object_r:build_prop:s0 exact string\" >> \"$WORK_DIR/system/system/etc/selinux/plat_property_contexts\""
+done
+unset p
+
 # Property identifying the UN1CA build as a whole
 # This bundles the properties which aren't already part of Android OS
 # unica/<ro.unica.device>:<MAJOR.MINOR.PATCH from ro.unica.version>/<8-digit commit hash from ro.unica.version><.dirty>/<ro.unica.timestamp>:<user/userdebug>/<release/test>-keys
