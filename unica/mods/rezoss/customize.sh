@@ -33,7 +33,10 @@ ADD_TO_WORK_DIR "m3qxxx" "system" \
 # Restore the stock S23U One UI 9 packages after debloat and local overlays.
 # Samsung Messages already advertises nownudge.inappnudge.revision=1.
 LOG "- Using S23U One UI 9 sharing, keyboard and messaging apps"
+# ADD_TO_WORK_DIR merges directories; stale lib/arm64 from the module's older
+# HoneyBoard shadows the APK's libs (libkeys.so lacks KeyManager.getGiphy).
 for f in "app/AllShareAware" "app/HoneyBoard" "priv-app/ShareLive" "priv-app/SamsungMessages"; do
+    DELETE_FROM_WORK_DIR "system" "system/$f"
     ADD_TO_WORK_DIR "$SOURCE_FIRMWARE" "system" "system/$f" 0 0 755 "u:object_r:system_file:s0"
 done
 # Debloat also removes Messages' permission XMLs; restore them with the APK.
