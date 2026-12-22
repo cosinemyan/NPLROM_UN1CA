@@ -80,8 +80,10 @@ APKSIGNER="${SDK}/build-tools/37.0.0/apksigner"
 [[ -x "$ZIPALIGN" ]] || { echo "Missing zipalign" >&2; exit 1; }
 [[ -x "$APKSIGNER" ]] || { echo "Missing $APKSIGNER" >&2; exit 1; }
 
+# apktool's smali emits dex 040/041 with a 0x70 header for API 30+, which this
+# ART rejects ("Header size is 112 but 120 was expected"); API 29 emits dex 039.
 java -cp "$APKTOOL_JAR" com.android.tools.smali.smali.Main \
-    assemble --api 35 --output "$WORK/classes.dex" "$WORK/smali"
+    assemble --api 29 --output "$WORK/classes.dex" "$WORK/smali"
 "$AAPT2" link --manifest "$MODPATH/AndroidManifest.xml" -I "$FRAMEWORK_RES" -o "$WORK/unsigned.apk"
 zip -q -j "$WORK/unsigned.apk" "$WORK/classes.dex"
 
