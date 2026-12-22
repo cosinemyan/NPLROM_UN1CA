@@ -14,6 +14,8 @@ ADD_TO_WORK_DIR "$MODPATH" "system" \
     "system/priv-app/SocialComposer" 0 0 755 "u:object_r:system_file:s0"
 ADD_TO_WORK_DIR "$MODPATH" "system" \
     "system/priv-app/SocialComposer/SocialComposer.apk" 0 0 644 "u:object_r:system_file:s0"
+APPLY_PATCH "system" "system/priv-app/SocialComposer/SocialComposer.apk" \
+    "$MODPATH/socialcomposer/SocialComposer.apk/0001-Request-WRITE_SETTINGS.patch"
 
 LOG "- Adding Voicecaptioning app"
 ADD_TO_WORK_DIR "$MODPATH" "system" \

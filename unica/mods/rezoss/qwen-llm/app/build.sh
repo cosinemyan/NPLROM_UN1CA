@@ -45,7 +45,7 @@ if mode == '--stub':
     root = tree.getroot()
     root.set('{http://schemas.android.com/apk/res/android}versionCode', '1')
     root.set('{http://schemas.android.com/apk/res/android}versionName', '3.2-stub')
-    if backend == 'gemma-gpu' and target == 'dm3q' and native == 'true':
+    if backend == 'gemma-gpu' and target in ('dm1q', 'dm3q') and native == 'true':
         root.set('{http://schemas.android.com/apk/res/android}versionCode', '11')
         root.set('{http://schemas.android.com/apk/res/android}versionName', '3.4-memory-api')
     app = root.find('application')
