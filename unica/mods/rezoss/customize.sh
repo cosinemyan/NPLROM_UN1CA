@@ -7,7 +7,7 @@ source "$MODPATH/scheduled-power-on/integrate.sh" || return 1
 # This POC is restricted to SM8550 (V73) targets and retains Qwen fallback.
 source "$MODPATH/aioskernel/native-now-nudge/config.sh" || return 1
 if [[ "$UNICA_ENABLE_NATIVE_NOW_NUDGE" == "true" ]]; then
-    [[ "$TARGET_CODENAME" == "dm1q" || "$TARGET_CODENAME" == "dm3q" ]] || ABORT "Native Now Nudge supports only dm1q and dm3q"
+    [[ "$TARGET_CODENAME" =~ ^dm[123]q$ ]] || ABORT "Native Now Nudge supports only dm1q, dm2q and dm3q"
     [[ "${UNICA_ENABLE_SAMSUNG_AICORE:-true}" == "true" ]] || ABORT "Native Now Nudge requires SamsungAiCore"
     [[ "${UNICA_ENABLE_UNSAFE_S26U_QNN_EXPERIMENT:-false}" != "true" ]] || ABORT "Do not combine native Now Nudge with the donor QNN experiment"
 fi

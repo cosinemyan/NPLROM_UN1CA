@@ -3,6 +3,7 @@ package io.mesalabs.rezoss.nudge;
 import android.content.Context;
 import android.net.Uri;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Log;
 import com.google.ai.edge.litertlm.*;
 import org.json.*;
@@ -13,15 +14,23 @@ import java.util.concurrent.*;
 
 /** Serialized local LiteRT engine. Model data stays in AIOS private storage. */
 final class GemmaRuntime {
-    static final String HASH="181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c";
-    static final long SIZE=2588147712L;
+    static final class Model {
+        final String label,file,hash;final long size;
+        Model(String label,String file,long size,String hash){this.label=label;this.file=file;this.size=size;this.hash=hash;}
+    }
+    // Pinned LiteRT-LM 0.19.0-compatible GPU files; one is kept at a time.
+    static final Model[] MODELS={
+        new Model("Gemma 4 E2B","gemma-4-E2B-it.litertlm",2588147712L,"181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c"),
+        new Model("Qwen3 0.6B","Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm",343490560L,"bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0"),
+    };
+    static final String IDLE_SETTING="rezoss_gemma_idle_seconds";
     private static GemmaRuntime instance;
     static synchronized GemmaRuntime get(Context context){
         if(instance==null)instance=new GemmaRuntime(context.getApplicationContext());
         return instance;
     }
     private final Context context;
-    private final File model,marker,cache;
+    private final File dir,marker,cache;
     private final ThreadPoolExecutor nativeWorker=new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,new ArrayBlockingQueue<Runnable>(2));
     private final ScheduledExecutorService idle=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"gemma-idle");t.setDaemon(true);return t;});
     private volatile long lastUse=SystemClock.elapsedRealtime();
@@ -30,34 +39,52 @@ final class GemmaRuntime {
     private long engine; // Native objects are created/deleted only on nativeWorker.
     private LiteRtLmJni jni;
     private GemmaRuntime(Context c){
-        context=c;File dir=new File(c.getFilesDir(),"gemma4-e2b");
-        model=new File(dir,"gemma-4-E2B-it.litertlm");marker=new File(dir,"verified.json");
+        // Directory name predates multi-model support; existing Gemma imports stay valid.
+        context=c;dir=new File(c.getFilesDir(),"gemma4-e2b");marker=new File(dir,"verified.json");
         cache=new File(c.getCacheDir(),"gemma4-"+GemmaBuild.BACKEND);
         idle.scheduleAtFixedRate(()->{
-            if(loaded&&SystemClock.elapsedRealtime()-lastUse>60000&&nativeWorker.getActiveCount()==0){
-                try{nativeWorker.execute(()->{if(SystemClock.elapsedRealtime()-lastUse>60000)unload();});}catch(RejectedExecutionException ignored){}
+            long limit=idleMs();
+            if(loaded&&SystemClock.elapsedRealtime()-lastUse>limit&&nativeWorker.getActiveCount()==0){
+                try{nativeWorker.execute(()->{if(SystemClock.elapsedRealtime()-lastUse>limit)unload();});}catch(RejectedExecutionException ignored){}
             }
-        },15,15,TimeUnit.SECONDS);
+        },5,5,TimeUnit.SECONDS);
     }
-    boolean filesPresent(){
+    long idleMs(){
+        int seconds;
+        try{seconds=Settings.Global.getInt(context.getContentResolver(),IDLE_SETTING,30);}catch(Exception e){seconds=30;}
+        return Math.max(10,Math.min(600,seconds))*1000L;
+    }
+    private Model verified(){
         try{
-            if(Files.isSymbolicLink(model.toPath())||Files.isSymbolicLink(marker.toPath())||model.length()!=SIZE||marker.length()>1024)return false;
+            if(Files.isSymbolicLink(marker.toPath())||marker.length()>1024)return null;
             JSONObject m=new JSONObject(new String(Files.readAllBytes(marker.toPath()),"UTF-8"));
-            return HASH.equals(m.getString("sha256"))&&m.getLong("size")==SIZE&&m.getLong("modified")==model.lastModified();
-        }catch(Exception e){return false;}
+            for(Model x:MODELS){
+                File f=new File(dir,x.file);
+                if(x.hash.equals(m.getString("sha256"))&&!Files.isSymbolicLink(f.toPath())&&f.length()==x.size
+                        &&m.getLong("size")==x.size&&m.getLong("modified")==f.lastModified())return x;
+            }
+        }catch(Exception e){}
+        return null;
     }
-    String status(){return "Gemma 4 E2B · "+GemmaBuild.BACKEND.toUpperCase()+"\n"+(filesPresent()?(loaded?"Model verified · engine ready":"Model verified · engine not loaded"):"Import the model to enable local inference");}
+    boolean filesPresent(){return verified()!=null;}
+    String status(){
+        Model m=verified();
+        return (m==null?"Local model":m.label)+" · "+GemmaBuild.BACKEND.toUpperCase()+"\n"
+            +(m==null?"Import a supported model to enable local inference"
+                :(loaded?"Model verified · engine ready":"Model verified · engine not loaded")+"\nUnloads after "+idleMs()/1000+" s idle");
+    }
     private void load()throws Exception{load(1024);}
     private void load(int contextTokens)throws Exception{
         if(engine!=0&&engineContext==contextTokens)return;
         if(engine!=0)unload();
-        if(!filesPresent())throw new IOException("gemma_model_missing");
+        Model m=verified();
+        if(m==null)throw new IOException("gemma_model_missing");
         if(!cache.isDirectory()&&!cache.mkdirs())throw new IOException("gemma_cache_unavailable");
         jni=LiteRtLmJni.INSTANCE;jni.nativeSetMinLogSeverity(2);
         long started=SystemClock.elapsedRealtime();
-        engine=jni.nativeCreateEngine(model.toString(),GemmaBuild.BACKEND,"","",contextTokens,0,cache.toString(),true,Boolean.FALSE,"","","",4,0,0,-1,null,null);
+        engine=jni.nativeCreateEngine(new File(dir,m.file).toString(),GemmaBuild.BACKEND,"","",contextTokens,0,cache.toString(),true,Boolean.FALSE,"","","",4,0,0,-1,null,null);
         if(engine==0)throw new IOException("gemma_load_failed");
-        engineContext=contextTokens;loaded=true;Log.i("RezossGemma","engine_ready backend="+GemmaBuild.BACKEND+" contextTokens="+engineContext+" loadMs="+(SystemClock.elapsedRealtime()-started));
+        engineContext=contextTokens;loaded=true;Log.i("RezossGemma","engine_ready model="+m.file+" backend="+GemmaBuild.BACKEND+" contextTokens="+engineContext+" loadMs="+(SystemClock.elapsedRealtime()-started));
     }
     private void unload(){if(engine!=0){jni.nativeDeleteEngine(engine);engine=0;loaded=false;Log.i("RezossGemma","engine_unloaded");}}
     private abstract class Job<T> implements Callable<T> {
@@ -148,23 +175,45 @@ final class GemmaRuntime {
     }
     void importModel(Uri uri,TextBackend.Control control)throws Exception{
         await(new Job<Boolean>(control){Boolean execute()throws Exception{
-            unload();File dir=model.getParentFile();if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("gemma_directory_unavailable");
+            unload();if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("gemma_directory_unavailable");
+            long max=0;for(Model x:MODELS)max=Math.max(max,x.size);
             File part=new File(dir,"model-import.part");MessageDigest digest=MessageDigest.getInstance("SHA-256");long copied=0;
             try{
                 try(InputStream in=context.getContentResolver().openInputStream(uri);FileOutputStream out=new FileOutputStream(part)){
                     if(in==null)throw new IOException("gemma_input_unavailable");
                     byte[] buf=new byte[1024*1024];int n;
-                    while((n=in.read(buf))!=-1){check();copied+=n;if(copied>SIZE)throw new IOException("gemma_model_size");digest.update(buf,0,n);out.write(buf,0,n);}
+                    while((n=in.read(buf))!=-1){check();copied+=n;if(copied>max)throw new IOException("gemma_model_size");digest.update(buf,0,n);out.write(buf,0,n);}
                     out.getFD().sync();
                 }
                 StringBuilder hash=new StringBuilder();for(byte b:digest.digest())hash.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
-                if(copied!=SIZE||!HASH.equals(hash.toString()))throw new IOException("gemma_model_hash");
-                check();Files.move(part.toPath(),model.toPath(),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
-                JSONObject data=new JSONObject().put("sha256",HASH).put("size",SIZE).put("modified",model.lastModified());
+                Model chosen=null;boolean sized=false;
+                for(Model x:MODELS){if(copied==x.size){sized=true;if(x.hash.equals(hash.toString()))chosen=x;}}
+                if(chosen==null)throw new IOException(sized?"gemma_model_hash":"gemma_model_size");
+                check();Files.deleteIfExists(marker.toPath());
+                File model=new File(dir,chosen.file);
+                Files.move(part.toPath(),model.toPath(),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+                JSONObject data=new JSONObject().put("sha256",chosen.hash).put("size",chosen.size).put("modified",model.lastModified());
                 File pending=new File(dir,"verified.part");Files.write(pending.toPath(),data.toString().getBytes("UTF-8"));
                 Files.move(pending.toPath(),marker.toPath(),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+                for(Model x:MODELS)if(x!=chosen)Files.deleteIfExists(new File(dir,x.file).toPath());
                 load();check();return true;
             }finally{Files.deleteIfExists(part.toPath());}
+        }});
+    }
+    /** Releases the engine now; false while a request is running. */
+    boolean unloadNow(){
+        if(nativeWorker.getActiveCount()>0)return false;
+        try{nativeWorker.submit(this::unload).get(10,TimeUnit.SECONDS);return !loaded;}
+        catch(Exception e){return false;}
+    }
+    /** Deletes the imported model so nothing can load until a new import. */
+    void removeModel(TextBackend.Control control)throws Exception{
+        await(new Job<Boolean>(control){Boolean execute()throws Exception{
+            unload();Files.deleteIfExists(marker.toPath());
+            for(Model x:MODELS)Files.deleteIfExists(new File(dir,x.file).toPath());
+            Files.deleteIfExists(new File(dir,"model-import.part").toPath());
+            Files.deleteIfExists(new File(dir,"verified.part").toPath());
+            Log.i("RezossGemma","model_removed");return true;
         }});
     }
 }

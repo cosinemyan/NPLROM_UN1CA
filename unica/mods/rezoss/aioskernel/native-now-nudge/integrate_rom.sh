@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Sourced by Rezoss customize.sh only for the opt-in dm1q/dm3q configuration.
+# Sourced by Rezoss customize.sh only for the opt-in dm1q/dm2q/dm3q configuration.
 NUDGE_ROOT="$MODPATH/aioskernel/native-now-nudge"
 LOG "- Build AIOS local backend: ${UNICA_LOCAL_LLM_BACKEND:-gemma-gpu}; retain optional APIs"
 NUDGE_BUILD=$(mktemp -d "$TMP_DIR/native-nudge.XXXXXX") || return 1
