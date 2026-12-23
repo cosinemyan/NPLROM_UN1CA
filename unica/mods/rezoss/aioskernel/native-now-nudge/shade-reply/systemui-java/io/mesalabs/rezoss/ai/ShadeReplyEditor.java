@@ -31,6 +31,11 @@ public final class ShadeReplyEditor {
         return (StatusBarNotification)field(field(adapter,"entry"),"mSbn");
     }
     private static EditText editor(Object view)throws ReflectiveOperationException{return (EditText)field(view,"mEditText");}
+    // An unset setting means the boot script did not run; an explicit 0 is a user opt-out.
+    private static int nativeDefault(){
+        try{return "1".equals(Class.forName("android.os.SystemProperties").getMethod("get",String.class).invoke(null,"ro.unica.now_nudge_v73"))?1:0;}
+        catch(Exception|LinkageError unavailable){return 0;}
+    }
     private static void invalidate(EditText editor,Session session,boolean typed){
         if(session==null)return;
         Bundle data=new Bundle();data.putString(ShadeReplyContract.TOKEN,session.token);data.putBoolean(ShadeReplyContract.BLOCKED,typed);
@@ -50,7 +55,7 @@ public final class ShadeReplyEditor {
         for(String key:new String[]{ShadeReplyContract.KEY,ShadeReplyContract.PACKAGE,ShadeReplyContract.FINGERPRINT,ShadeReplyContract.TOKEN,ShadeReplyContract.BLOCKED})info.extras.remove(key);
         try{
             if(!"com.android.systemui".equals(editor.getContext().getPackageName())||!editor.isFocused()||!editor.isAttachedToWindow()
-                    ||android.provider.Settings.Global.getInt(editor.getContext().getContentResolver(),"rezoss_now_nudge_native",0)!=1){
+                    ||android.provider.Settings.Global.getInt(editor.getContext().getContentResolver(),"rezoss_now_nudge_native",nativeDefault())!=1){
                 invalidate(editor,sessions.remove(editor),false);return;
             }
             StatusBarNotification sbn=notification(view);String fp=ShadeReplyIdentity.notification(sbn.getNotification());

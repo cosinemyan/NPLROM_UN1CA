@@ -462,6 +462,18 @@ _REZOSS_ENSURE_BOOTANIMATION_SELINUX()
         _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow sec_system_init_shell ctl_stop_prop (file (read getattr map open)))"
         _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow sec_system_init_shell ctl_restart_prop (property_service (set)))"
         _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow sec_system_init_shell ctl_restart_prop (file (read getattr map open)))"
+        # exec_background boot scripts (Now Nudge, AIOS, SCPM, Mosey) run settings/pm/cmd in this domain.
+        _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "; Added by unica/mods/rezoss/customize.sh for boot scripts using settings/pm/cmd"
+        _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow sec_system_init_shell settings_service (service_manager (find)))"
+        _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow sec_system_init_shell package_service (service_manager (find)))"
+        _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow sec_system_init_shell activity_service (service_manager (find)))"
+        _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow sec_system_init_shell appops_service (service_manager (find)))"
+        _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow sec_system_init_shell permissionmgr_service (service_manager (find)))"
+        _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow sec_system_init_shell system_server (binder (call transfer)))"
+        _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow system_server sec_system_init_shell (binder (call transfer)))"
+        _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow system_server sec_system_init_shell (fd (use)))"
+        _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow system_server sec_system_init_shell (fifo_file (read write getattr)))"
+        _REZOSS_APPEND_UNIQUE_LINE "$CIL_FILE" "(allow system_server sec_system_init_shell (process (getattr)))"
     else
         LOGW "File not found: ${CIL_FILE//$WORK_DIR/}"
     fi

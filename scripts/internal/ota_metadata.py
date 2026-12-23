@@ -5,7 +5,9 @@ import base64, hashlib, json, os, pathlib, subprocess, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TRUST = ROOT / 'unica/mods/settings/ota/trust.der'
-KEY = pathlib.Path(os.environ.get('UNICA_OTA_SIGNING_KEY', str(pathlib.Path.home() / '.config/unica/ota-signing.pem')))
+# Builds often run under sudo; the key belongs to the invoking user, not root.
+_HOME = pathlib.Path(os.path.expanduser(f"~{os.environ['SUDO_USER']}")) if os.environ.get('SUDO_USER') else pathlib.Path.home()
+KEY = pathlib.Path(os.environ.get('UNICA_OTA_SIGNING_KEY', str(_HOME / '.config/unica/ota-signing.pem')))
 SUPPORTED = ('dm1q', 'dm2q', 'dm3q')
 
 

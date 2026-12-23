@@ -23,7 +23,7 @@ public final class QwenEngine {
     public static String generate(String input, boolean summary, int budgetMs, boolean foreground) {
         if (app == null || Looper.myLooper() == Looper.getMainLooper()) return null;
         Context context = app;
-        boolean nativeV73 = Settings.Global.getInt(context.getContentResolver(), "rezoss_aios_v73_backend", 0) == 1;
+        boolean nativeV73 = Settings.Global.getInt(context.getContentResolver(), "rezoss_aios_v73_backend", v73Default()) == 1;
         final String enginePackage = nativeV73 ? "com.samsung.android.aioskernelservice" : ENGINE;
         final String engineService = nativeV73 ? "io.mesalabs.rezoss.nudge.LocalInferenceService" : ENGINE + ".EngineService";
         try {
@@ -107,6 +107,15 @@ public final class QwenEngine {
                 }, completed ? 30000 : 0);
             } else thread.quitSafely();
         }
+    }
+
+    // An unset setting means the boot script did not run; an explicit 0 is a user opt-out.
+    private static int v73Default() {
+        try {
+            Object value = Class.forName("android.os.SystemProperties")
+                    .getMethod("get", String.class).invoke(null, "ro.unica.now_nudge_v73");
+            return "1".equals(value) ? 1 : 0;
+        } catch (Exception | LinkageError unavailable) { return 0; }
     }
 
     private static boolean trustedEngine(Context context, String enginePackage) {

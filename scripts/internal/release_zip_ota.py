@@ -305,7 +305,8 @@ def build(old, new, output):
             raise ValueError('Source and target releases must be the selected device')
         if int(new_info['timestamp']) <= int(old_info['timestamp']):
             raise ValueError('Target release timestamp must be newer than source')
-    with tempfile.TemporaryDirectory(prefix='unica-release-ota-') as temporary:
+    # Decoded images exceed tmpfs /tmp; keep them on the output disk.
+    with tempfile.TemporaryDirectory(prefix='.unica-release-ota-', dir=output.parent) as temporary:
         root = Path(temporary)
         inputs = []
         for label, release in (('source', old), ('target', new)):
@@ -313,8 +314,10 @@ def build(old, new, output):
             directory.mkdir()
             inputs.append(convert(release, directory))
         # NPL bakes DFE into the release images, so vendor blocks stay comparable.
+        # blockimgdiff keeps every patch in TMPDIR until exit; tmpfs /tmp overflows.
+        (root / 'tmp').mkdir()
         env = dict(os.environ, UNICA_OTA_TMP_DIR=str(root / 'package'),
-                   UNICA_OTA_RELEASE_INSTALLER=str(new))
+                   UNICA_OTA_RELEASE_INSTALLER=str(new), TMPDIR=str(root / 'tmp'))
         result = root / 'update.zip'
         subprocess.run([str(Path(env['SRC_DIR']) / 'scripts/internal/build_incremental_ota_zip.sh'),
                         *(str(p) for p in inputs), str(result)], env=env, check=True)
