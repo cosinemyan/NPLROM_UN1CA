@@ -62,8 +62,17 @@ final class ApiClient {
         if (systemPrompt != null && !systemPrompt.isEmpty())
             messages.put(new JSONObject().put("role", "system").put("content", systemPrompt));
         messages.put(new JSONObject().put("role", "user").put("content", userPrompt));
+        // Thinking models spend reasoning tokens from the same output budget.
+        // Now Nudge asks for well under 100 tokens, which thinking alone exhausts.
+        // Some providers also spell finish_reason as STOP.
+        int budget = outputBudget(maxTokens, memory);
         JSONObject payload = new JSONObject().put("model", settings.model)
-                .put("messages", messages).put("max_tokens", maxTokens).put("stream", false);
+                .put("messages", messages).put("stream", false);
+        // OpenAI reasoning models reject max_tokens; the replacement covers
+        // reasoning and visible output together. Other providers keep max_tokens.
+        payload.put(usesCompletionTokens(settings.model) ? "max_completion_tokens" : "max_tokens", budget);
+        String effort = reasoningEffort(settings.model);
+        if (effort != null) payload.put("reasoning_effort", effort);
 
         HttpURLConnection connection = (HttpURLConnection) new URL(settings.endpoint).openConnection();
         synchronized (ACTIVE) {
@@ -107,7 +116,7 @@ final class ApiClient {
             JSONObject result = new JSONObject(new String(response, StandardCharsets.UTF_8));
             JSONArray choices = result.optJSONArray("choices");
             JSONObject choice = choices == null || choices.length() == 0 ? null : choices.optJSONObject(0);
-            if(choice==null||!"stop".equals(choice.optString("finish_reason")))throw new ApiException("incomplete_output");
+            if(choice==null||!finished(choice.optString("finish_reason")))throw new ApiException("incomplete_output");
             if(SystemClock.elapsedRealtime()>=deadline)throw new ApiException("deadline");
             JSONObject message = choice == null ? null : choice.optJSONObject("message");
             String content = message == null ? null : message.optString("content", null);
@@ -129,6 +138,47 @@ final class ApiClient {
             synchronized (ACTIVE) { if (ACTIVE.get(requestId) == connection) ACTIVE.remove(requestId); }
             connection.disconnect();
         }
+    }
+
+    static boolean finished(String reason) {
+        return reason != null && "stop".equals(reason.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** Extra room for thinking tokens, which count against the output budget. */
+    static int outputBudget(int maxTokens, boolean memory) {
+        int floor = memory ? 8192 : 2048;
+        return Math.max(maxTokens, floor);
+    }
+
+    static String modelId(String model) {
+        if (model == null) return "";
+        String id = model.trim().toLowerCase(java.util.Locale.ROOT);
+        int slash = id.lastIndexOf('/');
+        if (slash >= 0) id = id.substring(slash + 1);
+        if (id.startsWith("models/")) id = id.substring(7);
+        return id;
+    }
+
+    static boolean usesCompletionTokens(String model) {
+        String id = modelId(model);
+        return id.startsWith("gpt-5") || id.startsWith("gpt-6") || id.matches("o[1-9].*");
+    }
+
+    /**
+     * Lowest thinking level the model is known to accept.
+     * Unknown IDs return null so a provider is not sent a field it may reject.
+     * Gemini Hydrogen/Carbon/Neon/Argon reject minimal; GPT-6 Astra and Sol reject none.
+     * Pro IDs are left alone: some accept only high.
+     */
+    static String reasoningEffort(String model) {
+        String id = modelId(model);
+        if (id.contains("-pro")) return null;
+        if (id.startsWith("gemini-2.5")) return "none";
+        if (id.startsWith("gemini-helium") || id.startsWith("gemini-3.5-flash-lite")) return "minimal";
+        if (id.startsWith("gemini-3") || id.startsWith("gemini-4")) return "low";
+        if (id.startsWith("gpt-6") && (id.contains("terra") || id.contains("luna"))) return "none";
+        if (id.startsWith("gpt-5") || id.startsWith("gpt-6") || id.matches("o[3-9].*")) return "low";
+        return null;
     }
 
     static void cancel(String requestId) {
