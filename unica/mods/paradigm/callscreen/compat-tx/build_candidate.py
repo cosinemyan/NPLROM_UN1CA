@@ -62,7 +62,7 @@ def patch_hal(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True, help='New directory under /tmp')
-    parser.add_argument('--ndk', type=Path, default=Path.home()/'Android/Sdk/ndk/28.2.13676358')
+    parser.add_argument('--ndk', type=Path, default=Path(os.environ.get('ANDROID_NDK_HOME') or os.environ.get('ANDROID_NDK_ROOT') or Path(os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT') or Path.home()/'Android/Sdk')/'ndk/28.2.13676358'))
     args = parser.parse_args()
     require(os.environ.get('SRC_DIR'), 'Source buildenv.sh dm3q first')
     out = args.output.resolve()

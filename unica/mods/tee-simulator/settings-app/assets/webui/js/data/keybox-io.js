@@ -14,3 +14,6 @@ export async function importKeybox(raw, text) {
 }
 export function renameKeybox(from, to) { return call("keyboxRename", { from, to }); }
 export function deleteKeybox(name) { return call("keyboxDelete", { name }); }
+// Opens the T.A.K.R. repository (keybox.kowx712.cc) natively; the user picks a keybox and passes its
+// bot challenge there. The ROM side downloads, validates and saves it as TAKR_<id>.xml.
+export function downloadKeybox() { return call("keyboxRepo", {}, 15 * 60 * 1000); }

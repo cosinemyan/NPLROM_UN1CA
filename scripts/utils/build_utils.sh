@@ -96,6 +96,6 @@ fi
 if [ -f "$SRC_DIR/tools/ensure_android_sdk.sh" ]; then
     # shellcheck source=/dev/null
     source "$SRC_DIR/tools/ensure_android_sdk.sh" \
-        || LOGW "Android SDK 37.0 is unavailable; mods that compile Java will fail"
+        || { LOGE "Android SDK 37.0 or NDK 28.2.13676358 is unavailable"; exit 1; }
 fi
 # ]

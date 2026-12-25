@@ -8,11 +8,11 @@ window.romReply = (id, raw) => {
   pending.delete(id); clearTimeout(p.timer);
   try { p.resolve(JSON.parse(raw)); } catch (_) { p.reject(new Error("Invalid ROM response")); }
 };
-export function call(action, args = {}) {
+export function call(action, args = {}, timeoutMs = 30000) {
   return new Promise((resolve, reject) => {
     const id = String(++serial);
     if (!window.RomBridge) { reject(new Error("Open this interface in TEE Simulator Settings")); return; }
-    const timer = setTimeout(() => { pending.delete(id); reject(new Error("ROM operation timed out")); }, 30000);
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error("ROM operation timed out")); }, timeoutMs);
     pending.set(id, { resolve, reject, timer });
     window.RomBridge.request(id, action, JSON.stringify(args));
   });

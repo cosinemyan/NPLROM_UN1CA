@@ -192,24 +192,31 @@ RequestTarget ProfileForRequest(const std::vector<KeyParameter>& params, uid_t c
                                 SecurityLevel level) {
   // Never select a profile for platform/shared/system UIDs, even via an app-id match.
   if (!unica::IsOwnerApp(caller_uid)) return {};
-  // Credential-bound and encryption keys always belong to the hardware backend.
+  // Storage keys (wrapped FBE/metadata keys) always belong to the hardware backend.
+  // Keys bound to user auth, device state or confirmation, and keys with a non-signing purpose,
+  // are "bound": they are routed only when they request attestation (see protected_key below).
+  bool bound_key = false;
   for (const auto& p : params) {
+    if (p.tag == Tag::STORAGE_KEY) return {};
     if (p.tag == Tag::USER_SECURE_ID || p.tag == Tag::USER_AUTH_TYPE ||
         p.tag == Tag::AUTH_TIMEOUT || p.tag == Tag::UNLOCKED_DEVICE_REQUIRED ||
         p.tag == Tag::BOOTLOADER_ONLY || p.tag == Tag::EARLY_BOOT_ONLY ||
         p.tag == Tag::TRUSTED_USER_PRESENCE_REQUIRED ||
-        p.tag == Tag::TRUSTED_CONFIRMATION_REQUIRED || p.tag == Tag::STORAGE_KEY)
-      return {};
+        p.tag == Tag::TRUSTED_CONFIRMATION_REQUIRED)
+      bound_key = true;
     if (p.tag == Tag::PURPOSE && p.value.getTag() == KeyParameterValue::keyPurpose) {
       auto purpose = p.value.get<KeyParameterValue::keyPurpose>();
       if (purpose == KeyPurpose::ENCRYPT || purpose == KeyPurpose::DECRYPT ||
-          purpose == KeyPurpose::WRAP_KEY || purpose == KeyPurpose::AGREE_KEY) return {};
+          purpose == KeyPurpose::WRAP_KEY || purpose == KeyPurpose::AGREE_KEY)
+        bound_key = true;
     }
   }
   // UN1CA: the ROM has one global switch, so scope only attestation requests.
   // UID matching must not move ordinary, unattested app keys into software.
   bool attestation_request = false;
   bool asymmetric = false;
+  bool has_challenge = false;
+  bool attest_key_purpose = false;
   for (const auto& p : params) {
     if (p.tag == Tag::ALGORITHM && p.value.getTag() == KeyParameterValue::algorithm) {
       auto algorithm = p.value.get<KeyParameterValue::algorithm>();
@@ -217,12 +224,24 @@ RequestTarget ProfileForRequest(const std::vector<KeyParameter>& params, uid_t c
     }
     if (p.tag == Tag::ATTESTATION_CHALLENGE &&
         p.value.getTag() == KeyParameterValue::blob &&
-        !p.value.get<KeyParameterValue::blob>().empty()) attestation_request = true;
-    if (p.tag == Tag::PURPOSE && p.value.getTag() == KeyParameterValue::keyPurpose &&
-        p.value.get<KeyParameterValue::keyPurpose>() == KeyPurpose::ATTEST_KEY)
+        !p.value.get<KeyParameterValue::blob>().empty()) {
       attestation_request = true;
+      has_challenge = true;
+    }
+    if (p.tag == Tag::PURPOSE && p.value.getTag() == KeyParameterValue::keyPurpose &&
+        p.value.get<KeyParameterValue::keyPurpose>() == KeyPurpose::ATTEST_KEY) {
+      attestation_request = true;
+      attest_key_purpose = true;
+    }
   }
-  if (!unica::MayAttest(caller_uid, asymmetric, attestation_request, false)) return {};
+  // A bound key is routed only for a challenge-carrying, non-ATTEST_KEY request. Such a request can
+  // only reach PatchAttest (real key blob kept, so the binding/purpose stays enforced by the real
+  // TEE; only the certificate is re-rooted), the real HAL, or an INCOMPATIBLE_PURPOSE refusal —
+  // never a software operational key. Leaving it unpatched would hand a target a real chain showing
+  // the unlocked bootloader next to its keybox-rooted siblings (DroidGuard's fingerprint-bound .B
+  // key); the module (upstream) patches these too. Without a challenge it stays on the real HAL.
+  const bool protected_key = bound_key && (!has_challenge || attest_key_purpose);
+  if (!unica::MayAttest(caller_uid, asymmetric, attestation_request, protected_key)) return {};
   std::lock_guard<std::mutex> lk(g_cfg_mu);
   if (g_profiles.empty()) return {};
   // The Android user the request came from, or -1 when the caller is unknown (no binder transaction
@@ -328,8 +347,9 @@ constexpr int32_t kNotYetAvailable = -85;
 
 // The TA used for operations on an existing blob of ours (begin/upgrade/etc.), at the level the op
 // arrived on. Any profile's TA can decrypt any of our blobs (the KEK is level- and profile-
-// independent), but the level must match so the reference TA finds the key's characteristics at its
-// own level; the front profile's instance for `level` serves as that default.
+// independent: kmr-ta derives it from the boot key, state and lock flag, never a profile's hash),
+// but the level must match so the reference TA finds the key's characteristics at its own level;
+// the front profile's instance for `level` serves as that default.
 //
 // It waits out the window between this library taking over keystore2's KeyMint and the daemon
 // pushing the config that builds those TAs. keystore2 resolves KeyMint — and apps start using their
@@ -1150,6 +1170,9 @@ class TeesimKeyMintDevice : public BnKeyMintDevice {
       }
       return NoRealHal(__func__);
     }
+    // UN1CA request-level scope: only an explicitly requested attestation signing key (ATTEST_KEY
+    // or a request that carries an attestation challenge) is imported into the simulator. An
+    // operational key that would be bound to our attest key cannot be kept in hardware here.
     if (!IsAttestKeyRequest(keyParams) && attestationKey && IsOurs(attestationKey->keyBlob))
       return Status(-6); // INCOMPATIBLE_PURPOSE: cannot keep this operational key in hardware.
     // Only explicitly requested attestation signing keys may be imported into the simulator.
@@ -1634,6 +1657,16 @@ extern "C" void teesim_cfg_begin(const TsBootInfo* boot) {
 }
 
 extern "C" bool teesim_cfg_add_profile(const TsProfile* p) {
+  // The root of trust this profile attests: its own when it carries one (a spoofed hash, or the one
+  // its keybox states), else the device-wide hash every other profile shares. Both of its levels
+  // are built from the same hash, so the root of trust a key attests does not depend on the level
+  // it was minted at. The hash is not a key-encryption-key input, which WaitForDefaultTa relies on.
+  const uint8_t* vb_hash =
+      p->verified_boot_hash && p->verified_boot_hash_len ? p->verified_boot_hash
+                                                         : g_stage_vb_hash.data();
+  const size_t vb_hash_len = p->verified_boot_hash && p->verified_boot_hash_len
+                                 ? p->verified_boot_hash_len
+                                 : g_stage_vb_hash.size();
   // A real device runs a separate KeyMint instance per security level; we mirror that with one fixed-
   // level TA per level. Both are built from the same keybox and boot state, so their key-encryption
   // keys match and any of our blobs decrypts under either — but each stamps its own level into the
@@ -1642,8 +1675,8 @@ extern "C" bool teesim_cfg_add_profile(const TsProfile* p) {
   auto buildTa = [&](int32_t level) -> ::Ta* {
     return teesim_km_init_ex(p->keybox, p->keybox_len, level, p->os_version, p->os_patchlevel,
                              p->vendor_patchlevel, p->boot_patchlevel, g_stage_vb_key.data(),
-                             g_stage_vb_key.size(), g_stage_vb_hash.data(), g_stage_vb_hash.size(),
-                             g_stage_locked, g_stage_vb_state, g_stage_attest_version_tee,
+                             g_stage_vb_key.size(), vb_hash, vb_hash_len, g_stage_locked,
+                             g_stage_vb_state, g_stage_attest_version_tee,
                              g_stage_attest_version_strongbox, p->ids);
   };
   ::Ta* ta_tee = buildTa(static_cast<int32_t>(SecurityLevel::TRUSTED_ENVIRONMENT));
@@ -1685,10 +1718,11 @@ extern "C" bool teesim_cfg_add_profile(const TsProfile* p) {
     prof.uid_names.emplace_back(name);
   }
   LOGI("teesim_cfg_add_profile: staged profile '%s' (mode=%s, security_level=%s, %zu package(s), "
-       "%zu uid(s))",
+       "%zu uid(s), root of trust %s)",
        prof.id.c_str(), prof.patch_mode ? "patch" : "generation",
        LevelName(static_cast<SecurityLevel>(p->security_level)),
-       prof.packages.size(), prof.uids.size());
+       prof.packages.size(), prof.uids.size(),
+       p->verified_boot_hash && p->verified_boot_hash_len ? "its own" : "device-wide");
   for (const auto& pkg : prof.packages)
     LOGD("teesim_cfg_add_profile:   package '%s' in user %d", pkg.name.c_str(), pkg.user_id);
   g_staging.push_back(std::move(prof));

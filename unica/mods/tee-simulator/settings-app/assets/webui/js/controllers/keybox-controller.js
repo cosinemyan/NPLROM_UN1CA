@@ -3,7 +3,7 @@
 // content) lives here. Nothing reaches the shell except via data/keybox-io.js, and
 // every name it forwards is re-validated there before a path is built.
 
-import { listKeyboxes, importKeybox, renameKeybox, deleteKeybox } from "../data/keybox-io.js";
+import { listKeyboxes, importKeybox, renameKeybox, deleteKeybox, downloadKeybox } from "../data/keybox-io.js";
 import { keyAdmin } from "../data/keyadmin.js";
 import { readRkpProps, setRkpProp, deleteRkpProp, restoreRkpProp } from "../data/rkp-io.js";
 import { renderKeyboxes, renderKeyboxImport, renderKeyboxInspect, fillKeyboxInspect } from "../ui/keybox-view.js";
@@ -21,6 +21,7 @@ export function create(mount) {
   let inspectOverlay = null; // { close } while the inspect drill-in is open
   let rkpRows = [];         // the Remote Key Provision knobs this device defines (empty => no section)
   let rkpWrap = null;       // the <section> hosting that panel, recreated on every full render
+  let downloading = false;  // one repository round-trip at a time
 
   function render() {
     renderKeyboxes(mount, { files }, actions); // clears mount, paints the Keyboxes panel
@@ -110,6 +111,28 @@ export function create(mount) {
 
   const actions = {
     onImport() { openImport(); },
+
+    // Repository download: the native screen hosts keybox.kowx712.cc; the reply arrives once the
+    // user picked a keybox (or backed out). The ROM side names it TAKR_<id>.xml and imports it.
+    async onDownload() {
+      if (downloading) return;
+      downloading = true;
+      let r;
+      try {
+        r = await downloadKeybox();
+      } catch (e) {
+        r = { ok: false, error: e && e.message ? e.message : String(e) };
+      } finally {
+        downloading = false;
+      }
+      if (!r.ok) {
+        if (!r.cancelled) toast("Download failed: " + (r.error || "unknown error"));
+        return;
+      }
+      if (r.unchanged) toast("Already imported as " + r.name);
+      else toast("Downloaded and imported " + r.name + (r.expired ? " (contains an expired certificate)" : ""));
+      return refresh();
+    },
     inspect(name) { openInspect(name); },
     close() { closeImport(); },
 

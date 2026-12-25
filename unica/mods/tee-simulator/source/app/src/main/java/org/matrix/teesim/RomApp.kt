@@ -54,8 +54,13 @@ object RomApp {
     fun main(args: Array<String>) {
         require(args.size == 1)
         require(android.os.Process.myUid() == 0) { "ROM daemon requires uid 0" }
-        // Fail before probes, persistence or injection when a standalone backend owns this boot.
-        StartupGuard.check()
+        // Before probes, persistence or injection: if an enabled standalone backend owns this boot,
+        // stay idle (alive, doing nothing) instead of exiting, so init does not restart-loop us and
+        // the module keeps its keystore hook uncontested until the next reboot.
+        if (StartupGuard.blockedByCompetingInjector()) {
+            SystemLogger.info("RomApp: an enabled standalone TEE injector owns this boot; ROM staying idle")
+            java.util.concurrent.CountDownLatch(1).await()
+        }
         ServiceManager.waitForService("package")
         Looper.prepareMainLooper()
         val thread = ActivityThread.systemMain()
@@ -152,6 +157,8 @@ object RomApp {
                     put("uids", JSONArray()); put("uidPackages", JSONArray())
                 }
             } else cachedProfiles = resolved
+            // Keep the legacy ROM-current slot in step with the keybox the active profile uses.
+            if (resolved.length() > 0) mirrorCurrent(profileConfig, xml)
             configError = false
             push(effective, enabled)
             nextRead = now + 30_000
@@ -183,6 +190,47 @@ object RomApp {
         } finally {
             process.destroyForcibly()
             reader.shutdownNow()
+        }
+    }
+
+    /**
+     * Keep the legacy "ROM-current" slot (unica_keybox_data) in step with the keybox the active
+     * profile actually uses, so the two never diverge into a stale orphan. The active profile is the
+     * device-wide one (scope "all"), else the first. A profile that itself points at "current" is the
+     * source, not a mirror target, so it is left alone. Writes only on a real change, to avoid churn
+     * and needless SettingsProvider revisions.
+     */
+    private fun mirrorCurrent(profileConfig: String?, currentXml: String?) {
+        try {
+            val root = JSONObject(profileConfig ?: return)
+            val boxes = root.optJSONObject("keyboxes") ?: return
+            val profiles = root.optJSONArray("profiles") ?: return
+            if (profiles.length() == 0) return
+            var name: String? = null
+            for (i in 0 until profiles.length()) {
+                val p = profiles.getJSONObject(i)
+                if (p.optString("scope") == "all") { name = p.optString("keybox"); break }
+            }
+            if (name == null) name = profiles.getJSONObject(0).optString("keybox")
+            if (name.isNullOrEmpty() || name == "current") return
+            val target = boxes.optString(name, "")
+            // readSetting() trims its output, so compare trimmed: an imported keybox usually
+            // ends with a newline, and an untrimmed compare rewrote (and logged) it every refresh.
+            if (target.isEmpty() || target.trim() == currentXml) return
+            writeSetting(SETTING, target)
+            SystemLogger.info("mirrored ROM-current to active profile keybox '$name'")
+        } catch (e: Exception) {
+            SystemLogger.warning("mirrorCurrent: ${e.message}")
+        }
+    }
+
+    /** Write a secure setting through SettingsProvider's shell interface (same path as readSetting). */
+    private fun writeSetting(name: String, value: String) {
+        require(value.toByteArray().size <= MAX_XML) { "setting exceeds backend limit" }
+        val process = ProcessBuilder("/system/bin/settings", "--user", "0", "put", "secure", name, value)
+            .redirectErrorStream(true).redirectOutput(File("/dev/null")).start()
+        check(process.waitFor(5, TimeUnit.SECONDS) && process.exitValue() == 0) {
+            "settings put failed for $name"
         }
     }
 

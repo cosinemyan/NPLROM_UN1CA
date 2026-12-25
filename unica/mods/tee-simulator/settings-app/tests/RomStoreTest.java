@@ -9,6 +9,10 @@ public final class RomStoreTest {
     static void reject(Action action)throws Exception {try{action.run();throw new AssertionError("Accepted unsafe edit");}catch(IllegalArgumentException|JSONException expected){}}
     static JSONObject request(String key,Object value)throws Exception{return new JSONObject().put(key,value);}
     public static void main(String[] args)throws Exception {
+        String detail=DetailedDiagnostics.sanitize("I/TEESimulator( 42): km [10319 com.google.android.gms r01] PatchAttest: emitted 5-cert chain rc=0 key=abcdef serial=12345 nonce=0123456789abcdef0123456789abcdef");
+        if(!DetailedDiagnostics.sanitize("I/TEESimulator( 42): -----BEGIN EC PRIVATE KEY-----").contains("omitted"))throw new AssertionError("Private key logging");
+        if(!detail.contains("emitted 5-cert chain")||!detail.contains("com.google.android.gms")||detail.contains("serial=12345")||detail.contains("key=abcdef"))throw new AssertionError("Detailed log sanitization");
+        if(!Profiles.defaults().getJSONArray("profiles").getJSONObject(0).getString("scope").equals("all"))throw new AssertionError("Default app scope");
         RomStore store=new RomStore(new android.content.Context());
         JSONObject original=Profiles.defaults();original.put("futureMetadata","keep");
         original.getJSONObject("keyboxes").put("My Keybox (1).xml","PRIVATE-SIGNER-CONTENT");
@@ -16,6 +20,8 @@ public final class RomStoreTest {
         profile.put("keybox","My Keybox (1).xml").put("scope","all").put("deviceIds",new JSONObject().put("model","legacy-preserved"));
         Settings.Secure.values.put(Profiles.SETTING,original.toString());
         Settings.Secure.values.put("unica_keybox_data","LEGACY-CURRENT-PRIVATE-CONTENT");
+        JSONObject unsetPatch=store.call("patchStatus",new JSONObject()).getJSONObject("profiles").getJSONObject("unica");
+        if(!unsetPatch.getString("selected").equals("pif")||!unsetPatch.getString("effective").equals("2026-11"))throw new AssertionError("Unset system patch must follow PIF");
         JSONObject loaded=store.call("configLoad",new JSONObject()).getJSONObject("config");
         if(loaded.toString().contains("PRIVATE"))throw new AssertionError("Keybox secret exported to WebView");
         JSONObject edit=loaded.getJSONObject("profiles").getJSONObject("unica");
@@ -50,6 +56,18 @@ public final class RomStoreTest {
         final JSONObject invalid=fresh;String before=Settings.Secure.values.get(Profiles.SETTING);
         reject(()->store.call("configSave",request("config",invalid)));
         if(!before.equals(Settings.Secure.values.get(Profiles.SETTING)))throw new AssertionError("Failed edit mutated settings");
+        JSONObject dl=store.importDownloaded("TAKR_69.xml","REPO-KEYBOX-A");
+        if(!dl.getString("name").equals("TAKR_69.xml")||dl.optBoolean("unchanged"))throw new AssertionError("Repository import");
+        if(!store.importDownloaded("TAKR_70.xml","REPO-KEYBOX-A").getString("name").equals("TAKR_69.xml"))throw new AssertionError("Duplicate repository material stored twice");
+        reject(()->store.importDownloaded("TAKR_69.xml","REPO-KEYBOX-B"));
+        reject(()->store.importDownloaded("../TAKR_1.xml","REPO-KEYBOX-C"));
+        reject(()->store.importDownloaded(RomStore.CURRENT,"REPO-KEYBOX-D"));
+        if(!new JSONObject(Settings.Secure.values.get(Profiles.SETTING)).getJSONObject("keyboxes").getString("TAKR_69.xml").equals("REPO-KEYBOX-A"))throw new AssertionError("Repository import overwrote");
+        JSONArray listing=new JSONArray("[{\"id\":69,\"nearest_expiry\":\"2026-12-26T00:28:28Z\",\"cert_count\":4},{\"id\":68,\"nearest_expiry\":\"2026-12-27T07:54:08Z\",\"cert_count\":3},{\"id\":67,\"nearest_expiry\":\"2026-12-27T07:54:08Z\",\"cert_count\":4},{\"id\":66,\"nearest_expiry\":\"bogus\"}]");
+        if(KeyboxRepo.match(listing,java.time.Instant.parse("2026-12-26T00:28:28Z").getEpochSecond(),4)!=69)throw new AssertionError("Repository id match");
+        if(KeyboxRepo.match(listing,java.time.Instant.parse("2026-12-27T07:54:08Z").getEpochSecond(),4)!=67)throw new AssertionError("Repository cert_count tiebreak");
+        if(KeyboxRepo.match(listing,java.time.Instant.parse("2026-12-27T07:54:08Z").getEpochSecond(),9)!=68)throw new AssertionError("Repository expiry fallback");
+        if(KeyboxRepo.match(listing,0,4)!=-1)throw new AssertionError("Repository false match");
         System.out.println("PASS ROM adapter: secret-free load, schema preservation, atomic rename, stale-edit rejection, invalid-date rejection, protected operations and current signer preservation");
     }
 }

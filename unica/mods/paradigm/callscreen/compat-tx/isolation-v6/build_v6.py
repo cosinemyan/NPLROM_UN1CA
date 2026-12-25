@@ -26,8 +26,22 @@ PINS = {
     CONFIG+'/resourcemanager.xml': '4de0c8c242cab3bb01ea2dbf32cc1a4483397248c022f0b764c17c8e97e857da',
 }
 
+NDK_VERSION = '28.2.13676358'
+NDK_CLANG = Path('toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android33-clang')
+
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def default_ndk():
+    for key in ('ANDROID_NDK_HOME', 'ANDROID_NDK_ROOT', 'ANDROID_NDK'):
+        value = os.environ.get(key)
+        if value:
+            return Path(value)
+    for key in ('ANDROID_HOME', 'ANDROID_SDK_ROOT'):
+        value = os.environ.get(key)
+        if value:
+            return Path(value)/'ndk'/NDK_VERSION
+    return Path.home()/'Android/Sdk/ndk'/NDK_VERSION
 
 def patched_configs(vendor):
     # Text insertion preserves all unrelated XML bytes/comments and ordering.
@@ -61,7 +75,7 @@ def patched_configs(vendor):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--output', type=Path, required=True)
-    p.add_argument('--ndk', type=Path, default=Path.home()/'Android/Sdk/ndk/28.2.13676358')
+    p.add_argument('--ndk', type=Path, default=default_ndk())
     a = p.parse_args()
     assert os.environ.get('SRC_DIR'), 'Source buildenv.sh dm3q first'
     out = a.output.resolve()
@@ -86,7 +100,10 @@ def main():
     config.mkdir(parents=True)
     (config/'resourcemanager.xml').write_text(rm)
     (config/'mixer_paths.xml').write_text(mixer)
-    compiler = a.ndk/'toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android33-clang'
+    compiler = a.ndk/NDK_CLANG
+    if not compiler.is_file():
+        raise SystemExit('Android NDK compiler missing: '+str(compiler)+
+                         '. Install NDK '+NDK_VERSION+' or set ANDROID_NDK_HOME.')
     flags = ['-std=c11','-D_GNU_SOURCE','-Wall','-Wextra','-Werror','-O2','-Wl,-z,relro,-z,now,-z,max-page-size=16384']
     definitions = ['-Dpal_stream_'+s+'=cs__stream_'+s for s in functions]
     subprocess.run([str(compiler),*flags,'-fPIC','-shared','-Wl,-soname,libcs-pal.so',*definitions,

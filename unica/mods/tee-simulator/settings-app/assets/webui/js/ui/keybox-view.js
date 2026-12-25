@@ -9,7 +9,7 @@
 //
 // renderKeyboxes(mount, state, actions)
 //   state   = { files }
-//   actions = { onImport(), inspect(name), rename(name), delete(name) }
+//   actions = { onImport(), onDownload(), inspect(name), rename(name), delete(name) }
 //
 // renderKeyboxImport(state, actions) -> HTMLElement   (content for the import sheet)
 //   state   = { importName, importContent, error }
@@ -27,12 +27,15 @@ export function renderKeyboxes(mount, state, actions) {
 
   mount.appendChild(el("div", { class: "panel-head" }, [
     el("h1", { class: "panel-title", text: "Keyboxes" }),
-    el("button", { class: "btn primary", text: "Import", onclick: () => actions.onImport() }),
+    el("div", { class: "keybtns" }, [
+      el("button", { class: "btn", text: "Download", title: "Download from keybox.kowx712.cc", onclick: () => actions.onDownload() }),
+      el("button", { class: "btn primary", text: "Import", onclick: () => actions.onImport() }),
+    ]),
   ]));
 
   if (!files.length) {
     mount.appendChild(el("div", { class: "card empty" },
-      [el("p", { class: "muted", text: "No keyboxes yet. Import an *.xml keybox to sign attestations with." })]));
+      [el("p", { class: "muted", text: "No keyboxes yet. Import an *.xml keybox or download one from the T.A.K.R. repository to sign attestations with." })]));
     return;
   }
 

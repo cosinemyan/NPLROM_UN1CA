@@ -59,3 +59,14 @@ target/o1s/patches/variants/vendor/** binary
 target/p3s/patches/variants/vendor/** binary
 target/r9s/patches/vendor/vendor/** binary
 target/t2s/patches/variants/vendor/** binary
+
+# Preserve upstream bytes recorded in the TEE Simulator source manifest.
+unica/mods/tee-simulator/source/gradlew.bat binary
+
+# Patch hunks target CRLF upstream sources; keep CR bytes as-is.
+unica/mods/portrom-audio/s25u/kit/reference/target/vendor/etc/audio_policy_volumes.xml -text
+unica/mods/portrom-audio/s25u/payload/system/system/bin/* binary
+unica/mods/portrom-audio/payload/system/system/bin/* binary
+unica/mods/portrom-audio/s25u/donor/system/system/bin/* binary
+*.sorione binary
+*.tflite binary

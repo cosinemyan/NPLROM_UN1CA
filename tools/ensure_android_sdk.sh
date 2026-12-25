@@ -7,6 +7,7 @@
 
 _ANDROID_SDK_PLATFORM="android-37.0"
 _ANDROID_SDK_BUILD_TOOLS="37.0.0"
+_ANDROID_NDK_VERSION="28.2.13676358"
 _ANDROID_CMDLINE_TOOLS_URL="https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
 
 _android_sdk_ok() {
@@ -40,6 +41,93 @@ _android_sdk_use() {
     fi
 }
 
+_android_ndk_clang() {
+    printf '%s\n' "$1/ndk/$_ANDROID_NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android33-clang"
+}
+
+_android_sdkmanager() {
+    local sdk="$1" cand
+    for cand in \
+            "$sdk/cmdline-tools/latest/bin/sdkmanager" \
+            "$sdk/cmdline-tools/bin/sdkmanager"; do
+        if [ -x "$cand" ]; then
+            printf '%s\n' "$cand"
+            return 0
+        fi
+    done
+    cand="$(find "$sdk/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
+    if [ -n "$cand" ] && [ -x "$cand" ]; then
+        printf '%s\n' "$cand"
+        return 0
+    fi
+    return 1
+}
+
+_android_install_cmdline_tools() {
+    local sdk="$1" tmp
+    if ! command -v unzip > /dev/null 2>&1 || ! command -v curl > /dev/null 2>&1; then
+        echo "[!] unzip and curl are required to install Android command-line tools." >&2
+        return 1
+    fi
+    tmp="$(mktemp -d)" || return 1
+    if ! curl -fsSL "$_ANDROID_CMDLINE_TOOLS_URL" -o "$tmp/cmdline-tools.zip"; then
+        echo "[!] Failed to download Android command-line tools." >&2
+        rm -rf "$tmp"
+        return 1
+    fi
+    mkdir -p "$sdk/cmdline-tools" "$tmp/extract"
+    rm -rf "$sdk/cmdline-tools/latest"
+    if ! unzip -q "$tmp/cmdline-tools.zip" -d "$tmp/extract"; then
+        rm -rf "$tmp"
+        return 1
+    fi
+    mv "$tmp/extract/cmdline-tools" "$sdk/cmdline-tools/latest" || { rm -rf "$tmp"; return 1; }
+    rm -rf "$tmp"
+}
+
+_ensure_android_ndk() {
+    local sdk="$1"
+    local ndk="$sdk/ndk/$_ANDROID_NDK_VERSION"
+    local clang manager
+    clang="$(_android_ndk_clang "$sdk")"
+    if [ -x "$clang" ]; then
+        export ANDROID_NDK_HOME="$ndk"
+        export ANDROID_NDK_ROOT="$ndk"
+        return 0
+    fi
+
+    echo "[>] Android NDK $_ANDROID_NDK_VERSION not found in $sdk." >&2
+    echo "[>] Installing ndk;$_ANDROID_NDK_VERSION (one-time download)..." >&2
+    if ! manager="$(_android_sdkmanager "$sdk")"; then
+        if [ ! -w "$sdk" ]; then
+            echo "[!] $sdk is not writable, so the NDK cannot be installed there." >&2
+            return 1
+        fi
+        _android_install_cmdline_tools "$sdk" || return 1
+        manager="$(_android_sdkmanager "$sdk")" || {
+            echo "[!] sdkmanager is missing after installing command-line tools." >&2
+            return 1
+        }
+    fi
+    if ! command -v java > /dev/null 2>&1; then
+        echo "[!] java is required to install the Android NDK." >&2
+        return 1
+    fi
+    # `yes` ends with SIGPIPE once sdkmanager stops reading, so ignore its status.
+    { yes 2> /dev/null || true; } | "$manager" --sdk_root="$sdk" --licenses > /dev/null 2>&1 || true
+    if ! { yes 2> /dev/null || true; } | "$manager" --sdk_root="$sdk" "ndk;$_ANDROID_NDK_VERSION" >&2; then
+        echo "[!] sdkmanager failed to install NDK $_ANDROID_NDK_VERSION." >&2
+        return 1
+    fi
+    if [ ! -x "$clang" ]; then
+        echo "[!] NDK install finished but $clang is missing." >&2
+        return 1
+    fi
+    export ANDROID_NDK_HOME="$ndk"
+    export ANDROID_NDK_ROOT="$ndk"
+    echo "[✓] Android NDK $_ANDROID_NDK_VERSION installed in $ndk" >&2
+}
+
 _ensure_android_sdk() {
     local root="${SRC_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
     local managed="${OUT_DIR:-$root/out}/tools/android-sdk"
@@ -54,7 +142,8 @@ _ensure_android_sdk() {
             "/usr/lib/android-sdk" \
             "$managed"; do
         if _android_sdk_ok "$cand"; then
-            _android_sdk_use "$cand"
+            _android_sdk_use "$cand" || return 1
+            _ensure_android_ndk "$cand"
             return $?
         fi
     done
@@ -93,7 +182,8 @@ _ensure_android_sdk() {
 
     if _android_sdk_ok "$managed"; then
         echo "[✓] Android SDK installed in ${managed#"$root"/}" >&2
-        _android_sdk_use "$managed"
+        _android_sdk_use "$managed" || return 1
+        _ensure_android_ndk "$managed"
         return $?
     fi
 
@@ -103,7 +193,8 @@ _ensure_android_sdk() {
 
 _ensure_android_sdk
 _ANDROID_SDK_STATUS=$?
-unset -f _ensure_android_sdk _android_sdk_ok _android_sdk_use
-unset _ANDROID_SDK_PLATFORM _ANDROID_SDK_BUILD_TOOLS _ANDROID_CMDLINE_TOOLS_URL
+unset -f _ensure_android_sdk _ensure_android_ndk _android_sdk_ok _android_sdk_use
+unset -f _android_ndk_clang _android_sdkmanager _android_install_cmdline_tools
+unset _ANDROID_SDK_PLATFORM _ANDROID_SDK_BUILD_TOOLS _ANDROID_NDK_VERSION _ANDROID_CMDLINE_TOOLS_URL
 # shellcheck disable=SC2317
 return "$_ANDROID_SDK_STATUS" 2> /dev/null || exit "$_ANDROID_SDK_STATUS"

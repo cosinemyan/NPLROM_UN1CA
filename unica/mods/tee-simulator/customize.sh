@@ -4,8 +4,8 @@
 
 SKIPUNZIP=1
 
-if [[ "$TARGET_CODENAME" != "dm3q" || "$SOURCE_PLATFORM_SDK_VERSION" != "37" ]]; then
-    LOG "- Skipping TEE Simulator: requires dm3q with SDK 37"
+if [[ "$TARGET_CODENAME" != "dm1q" && "$TARGET_CODENAME" != "dm2q" && "$TARGET_CODENAME" != "dm3q" ]] || [[ "$SOURCE_PLATFORM_SDK_VERSION" != "37" ]]; then
+    LOG "- Skipping TEE Simulator: requires dm1q, dm2q, or dm3q with SDK 37"
     return 0
 fi
 if [ ! -f "$SRC_DIR/unica/mods/keybox/disable" ]; then
@@ -14,6 +14,7 @@ fi
 if ! python3 "$MODPATH/check_sources.py"; then
     LOG "- TEE Simulator sources changed; rebuilding backend"
     local_teesim_build="$(mktemp -d /tmp/unica-teesim-rom-build.XXXXXX)" || return 1
+    REGISTER_TMP_CLEANUP "$local_teesim_build"
     python3 "$MODPATH/build_backend.py" --work-dir "$local_teesim_build" || {
         ABORT "TEE Simulator sources changed; backend rebuild failed" || return 1
     }
@@ -39,6 +40,9 @@ ADD_TO_WORK_DIR "$MODPATH" "system" "system/etc/unica/tee-simulator/daemon.sh" 0
 python3 "$MODPATH/install_policy.py" "$WORK_DIR" "$MODPATH" || return 1
 APPLY_PATCH "system" "system/framework/framework.jar" \
     "$MODPATH/patches/framework.jar/0001-Keep-keybox-Settings-and-PIF-compatibility.patch"
+# Skip the one-time log access dialog for the system TEE Settings app (diagnostics view).
+APPLY_PATCH "system" "system/framework/services.jar" \
+    "$MODPATH/patches/services.jar/0001-Auto-approve-TEE-Simulator-Settings-log-access.patch"
 
 # Normal-UID WebView frontend; same ROM signing key as SecSettings.
 local_teesim_cert=aosp
