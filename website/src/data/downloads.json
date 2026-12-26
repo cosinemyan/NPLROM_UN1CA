@@ -1,0 +1,43 @@
+{
+  "checked": "2026-12-25",
+  "shareFolder": "https://drive.google.com/drive/folders/1XKW0GVcHewpJlWBnhBOlgiIDysQTXvOS?usp=sharing",
+  "source": "https://github.com/cosinemyan/NPLROM_UN1CA",
+  "current": {
+    "version": "1.0-STABLE",
+    "codename": "Sagarmatha",
+    "base": "3.2.0",
+    "platform": "One UI 9",
+    "maintainers": "Cosine, Nitesh"
+  },
+  "devices": [
+    {
+      "id": "dm1q",
+      "name": "Galaxy S23",
+      "model": "SM-S911B",
+      "folder": "https://drive.google.com/drive/folders/1X1THxxatxzQUp5dezEQg5aqhm-5AyZyY",
+      "files": [
+        {
+          "name": "OTA_221226-211711_f7f7f13f-f7f7f13f_NPL_dm1q.zip",
+          "kind": "OTA",
+          "date": "2026-12-22",
+          "url": "https://drive.google.com/file/d/1_ZOEoXLbZx0Eb1SMl46u1OiepyLBbzoI/view?usp=sharing",
+          "sha256": "c9863f052381c9f1a20e56123634f99a8bcad24017cce921c6c7b667ec9da45e"
+        }
+      ]
+    },
+    {
+      "id": "dm2q",
+      "name": "Galaxy S23+",
+      "model": "SM-S916B",
+      "folder": "https://drive.google.com/drive/folders/1Nmc64hfnGung7hbCSf6cyTIy_gHAGRac",
+      "files": []
+    },
+    {
+      "id": "dm3q",
+      "name": "Galaxy S23 Ultra",
+      "model": "SM-S918B",
+      "folder": "https://drive.google.com/drive/folders/1kVQ43LL5VKRitOcB3X2XfMjzkMdiyiDh",
+      "files": []
+    }
+  ]
+}

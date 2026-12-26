@@ -281,8 +281,13 @@ def build_automatic(directory):
         raise ValueError('Baseline timestamp is not older than current time; retry when the clock has advanced')
     previous = set(release_paths(directory))
     env = dict(os.environ, ROM_BUILD_TIMESTAMP=str(now))
-    print(f'OTA baseline: {old}\nBuilding fresh full release (make_rom -f -z)...', flush=True)
-    subprocess.run([str(Path(env['SRC_DIR']) / 'scripts/make_rom.sh'), '-f', '-z'], env=env, check=True)
+    flags = ['-f', '-z']
+    if env.get('NPL_PACKAGE_SHA') == 'true' or env.get('UNICA_PACKAGE_SHA') == 'true':
+        flags.append('-sha')
+    if env.get('NPL_CHANGELOG') == 'true' or env.get('UNICA_CHANGELOG') == 'true':
+        flags.append('-c')
+    print(f'OTA baseline: {old}\nBuilding fresh full release (make_rom {" ".join(flags)})...', flush=True)
+    subprocess.run([str(Path(env['SRC_DIR']) / 'scripts/make_rom.sh'), *flags], env=env, check=True)
     created = [path for _, path in scan_releases(directory) if path not in previous]
     if len(created) != 1:
         raise ValueError('Expected exactly one newly created full release; full ZIPs are retained, OTA generation stopped')
@@ -326,7 +331,7 @@ def build(old, new, output):
             if bad:
                 raise ValueError(f'ZIP integrity failure: {bad}')
         checksum = None
-        if os.environ.get('UNICA_PACKAGE_SHA') == 'true':
+        if os.environ.get('NPL_PACKAGE_SHA') == 'true' or os.environ.get('UNICA_PACKAGE_SHA') == 'true':
             checksum = Path(str(result) + '.sha256').read_text().split()[0]
         # Publish a complete file atomically without replacing any existing ZIP.
         staged = None

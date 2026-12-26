@@ -1,0 +1,561 @@
+{
+  "generatedFrom": "915a8c82",
+  "skin": "e9c1e3f0",
+  "note": "NPL has no release tags. This is the first-parent history of the NPL branch, starting at the Sagarmatha skin.",
+  "versions": [
+    {
+      "id": "1.0-stable-3.2.0",
+      "name": "1.0-STABLE",
+      "codename": "Sagarmatha",
+      "base": "3.2.0",
+      "platform": "One UI 9 / Android 17",
+      "started": "2026-09-29",
+      "commits": 36,
+      "summary": "One UI 9 port for Galaxy S23, S23+, and S23 Ultra. This is the current Sagarmatha line."
+    },
+    {
+      "id": "3.1.0",
+      "name": "3.1.0",
+      "codename": "Sagarmatha",
+      "base": "3.1.0",
+      "platform": "One UI 8.5 / Android 16",
+      "started": "2026-08-17",
+      "commits": 40,
+      "summary": "First NPL skin on the UN1CA engine, with Nepal wallpapers, NPL Settings, and the S23 family targets."
+    }
+  ],
+  "commits": [
+    {
+      "hash": "915a8c82",
+      "full": "915a8c829d7adb331254fbd3da2694221a60754e",
+      "date": "2026-12-25",
+      "subject": "Rezoss sembilan 687cfab5 updates",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "df339da3",
+      "full": "df339da316d003911c7c94e50272c8e20f9889ce",
+      "date": "2026-12-24",
+      "subject": "fix java version error",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "3a80ea73",
+      "full": "3a80ea7357e4314b648f01917ce4951bbb9a378b",
+      "date": "2026-12-24",
+      "subject": "fix ai provider response",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "00c48188",
+      "full": "00c48188e4a94de6776c0c533f938c3ca3ec4d96",
+      "date": "2026-12-23",
+      "subject": "fix for dm2q",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "615facfd",
+      "full": "615facfdbd7cac3571e28a1b4bee28463ba1f8fa",
+      "date": "2026-12-23",
+      "subject": "fix security_patch grep matching security_patch_version",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "7db354a5",
+      "full": "7db354a5d353c5e2bc1af3af90498d36efa208ef",
+      "date": "2026-12-23",
+      "subject": "fix selinux rules",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "22f26cfe",
+      "full": "22f26cfe5ba0c4d2b56f907febed920bf9760c1f",
+      "date": "2026-12-22",
+      "subject": "fix social composer crash and add qwen ai",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "f7f7f13f",
+      "full": "f7f7f13f48091f297b59d4e932583ede7471f553",
+      "date": "2026-12-22",
+      "subject": "fix summary service crash",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "6208867f",
+      "full": "6208867fc797e423c7cb1a3e74fa33cd2322b5d7",
+      "date": "2026-12-21",
+      "subject": "fix keyboard and adaptivedisplay crash",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "8fa4cf7e",
+      "full": "8fa4cf7ea9a731a6c0cc3fd4cfefa6bdad672eec",
+      "date": "2026-12-21",
+      "subject": "prop fix",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "b11a6abc",
+      "full": "b11a6abcbcd45c44f69dbf571c13e27bcdd279db",
+      "date": "2026-12-21",
+      "subject": "restore maintainer and build date props",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "b8e21e2b",
+      "full": "b8e21e2ba6ba1b71f0c7dd85920ff38762982188",
+      "date": "2026-12-20",
+      "subject": "added missing SoundBooster EQ",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "b0a48871",
+      "full": "b0a488716a6e673837966bb646aaeae382ff6dfd",
+      "date": "2026-12-20",
+      "subject": "restore native libs",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "ff274a04",
+      "full": "ff274a04f66d8bb6063ba6b8f02bd42e3adcb91c",
+      "date": "2026-12-20",
+      "subject": "added vendorpatch img only menu",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "f3e338a3",
+      "full": "f3e338a3810118af736faf364e49429d4ea385ef",
+      "date": "2026-12-20",
+      "subject": "added missing prebuilts",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "d62187f5",
+      "full": "d62187f5cd43eacdf4dbeb5e344764b2c2d283bd",
+      "date": "2026-12-20",
+      "subject": "fix super partition sizing",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "99018760",
+      "full": "990187603435397405e9dcf18f444ccc4f598263",
+      "date": "2026-12-19",
+      "subject": "SecSettings: update OTA Updater smali patch for OtaPackage and OtaRules",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "1ab84677",
+      "full": "1ab8467725a9334ab7f6b8026a7276ceeadf5fca",
+      "date": "2026-12-19",
+      "subject": "scripts and targets: add support for flashing patched vbmeta.img in OTA installers for dm1q, dm2q, and dm3q",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "4b906766",
+      "full": "4b9067662ed2507f4d98b8763fb3bc723ef44715",
+      "date": "2026-12-18",
+      "subject": "Add OTA update infrastructure and support for dm1q, dm2q, and dm3q devices",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "3e3ea00c",
+      "full": "3e3ea00c9ef3f1feca80b375501fc67653e8526a",
+      "date": "2026-12-18",
+      "subject": "gitattributes: mark various binaries and extensionless files as binary, handle One UI 9 / SDK 37 Galaxy Store source fallbacks",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "087036e2",
+      "full": "087036e28dd5354bbaab6c8a9ee613a053e36ae8",
+      "date": "2026-12-18",
+      "subject": "gitattributes: mark .zip files as binary and update mod packages",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "68d92e37",
+      "full": "68d92e37620fba2294fc207c338da6ffb063364d",
+      "date": "2026-12-18",
+      "subject": "scripts: make_rom.sh: lower memory thresholds for concurrent apktool jobs",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "1c6bfcde",
+      "full": "1c6bfcdef4eed215ebe5b14db816569bca0bec46",
+      "date": "2026-12-18",
+      "subject": "scripts: make_rom.sh: limit concurrent apktool jobs based on available system memory to prevent OOM kills",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "335d851d",
+      "full": "335d851dcbbc8d280376cdb05f6f62ebc31bfbc3",
+      "date": "2026-12-18",
+      "subject": "ensure correct libc++ loading for Android SDK zipalign and add dependency check in menu",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "8ec2c7cf",
+      "full": "8ec2c7cff15f695b0a0b1faf534b33b64bdaee9d",
+      "date": "2026-12-17",
+      "subject": "add android sdk",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "7f9bc84c",
+      "full": "7f9bc84c1cd1564d1c7c6955a9db7396dcb9d7fa",
+      "date": "2026-12-17",
+      "subject": "fix deknox",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "e39da391",
+      "full": "e39da391c66bbf963a44eabc2b32c3279f6ba288",
+      "date": "2026-12-17",
+      "subject": "Sign Bluetooth APEX with the JDK 17",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "fbd6b5a7",
+      "full": "fbd6b5a77e61943c9e40263048afa0297d1024df",
+      "date": "2026-11-26",
+      "subject": "unica: mods: build_fs_image.sh and common_utils.sh: enhance SELinux label handling by repairing missing entries and maintaining default labels for child entries",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "98f7a698",
+      "full": "98f7a698e9071777de6f94b1d7bb0740b449d286",
+      "date": "2026-11-26",
+      "subject": "unica: mods: rezoss: add new mediacontextanalyzer components and audio libraries for enhanced video reframing and audio processing capabilities",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "35cef600",
+      "full": "35cef6005477ea4d8cac1357f247e54c75d68349",
+      "date": "2026-11-26",
+      "subject": "unica: mods: add new audio server and audio flinger libraries for enhanced audio processing capabilities",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "541d0c33",
+      "full": "541d0c333a865e3dd869511541a1bbc4aecbda81",
+      "date": "2026-11-26",
+      "subject": "unica: mods: SecSettings: implement Adaptive color tone feature with adjustments for display settings and resource handling",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "544ecbb7",
+      "full": "544ecbb7330b688cb697c36461a95d88b178cded",
+      "date": "2026-11-26",
+      "subject": "unica: mods: knoxpatch: enhance Galaxy Store download URL retrieval with fallback for older API/One UI versions and improve error handling for Knox Matrix app download",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "d5dd29b1",
+      "full": "d5dd29b16ad90c7e8561628971fce6a0555d45ac",
+      "date": "2026-11-26",
+      "subject": "unica: mods: deknox: remove Knox HDM related classes and services to streamline security key generation process",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "8dd5ee31",
+      "full": "8dd5ee315ced2bbcc18ca096024907c00f5078e6",
+      "date": "2026-11-26",
+      "subject": "unica: mods: Dressroom-Advanced: add initial implementation including scripts, integration logic, and licensing information",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "fd5159fe",
+      "full": "fd5159feb77ba409927dff030c1be48d83385e4b",
+      "date": "2026-11-26",
+      "subject": "unica: mods: download_fw.sh: add permission checks for ODIN_DIR and improve error handling during firmware download cleanup",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "d859c51e",
+      "full": "d859c51e78916299f76ffeea0e9820123fd67d3a",
+      "date": "2026-09-29",
+      "subject": "unica: mods: update firmware configurations for One UI 9, including SDK version bump to 37 and adjustments in npl_menu.sh for improved target identification",
+      "version": "1.0-stable-3.2.0"
+    },
+    {
+      "hash": "4e523683",
+      "full": "4e523683dc6a37917bfd200583238e65808096b7",
+      "date": "2026-09-16",
+      "subject": "unica: mods: npl_menu.sh: add kernel fastboot patch step and integrate patch_kernel_fastboot.sh script for streamlined kernel image testing",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "4dc63fcf",
+      "full": "4dc63fcf5dfbaee1311a4bdc3762173f4b261e58",
+      "date": "2026-09-07",
+      "subject": "unica: mods: rezoss: add kernel fallback helpers and implement Edgars Kernel management functions for improved kernel handling and restoration",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "c69cecc6",
+      "full": "c69cecc6d14dda0919b08ce28981983365f561d3",
+      "date": "2026-09-07",
+      "subject": "unica: mods: download_fw.sh: implement deduplication of firmware downloads to prevent redundant requests for the same model and CSC combination",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "5ac574f7",
+      "full": "5ac574f7ea20b082bfe6e0e2af2066958be590e3",
+      "date": "2026-09-07",
+      "subject": "unica: mods: update firmware mode selection in npl_menu.sh for dm1q target and adjust target firmware version in dm2q and dm3q config files",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "a522a39b",
+      "full": "a522a39ba176cff062a328e74518b5e10b412f3c",
+      "date": "2026-09-07",
+      "subject": "unica: mods: update file contexts and configurations for SoundAlive_B2 and DVS models, including new permissions and file paths",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "b50bf261",
+      "full": "b50bf2610ff195365613d0d213ee20d47e88982a",
+      "date": "2026-09-07",
+      "subject": "unica: mods: dvs: add new DVS model files including libdvs.camera.samsung.so and various CNN models",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "7c864a17",
+      "full": "7c864a17aac8c8e4be1ece35b47b39a6595aba25",
+      "date": "2026-09-07",
+      "subject": "unica: mods: rezoss: update SamsungSmartSuggestions integration with elevated versionCode and add HoneyBoard file context and configurations",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "2b13e2ad",
+      "full": "2b13e2adefd39ce86659ed59d55173319c626ced",
+      "date": "2026-09-07",
+      "subject": "unica: mods: rezoss: enhance AODService and DressRoom integration with UN1CA font selector features",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "f5f5f522",
+      "full": "f5f5f52237b1b1878e02b9bd9f2dc2326541522f",
+      "date": "2026-09-07",
+      "subject": "unica: mods: rezoss: enhance SamsungSmartSuggestions with new language detection and custom card category features",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "30c6ace1",
+      "full": "30c6ace18fa288629e6fd4a154a570ae7bb31406",
+      "date": "2026-09-07",
+      "subject": "unica: mods: rezoss: update SamsungSmartSuggestions integration and patch versioning",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "027a3899",
+      "full": "027a38998b7552fc1ddfadca1e42964e4c5aa650",
+      "date": "2026-09-07",
+      "subject": "unica: mods: settings: spoof Good Lock app to S25 Ultra",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "65033afa",
+      "full": "65033afa4a216d3827665bc27b443f98cc5be78d",
+      "date": "2026-08-20",
+      "subject": "unica: patches: legacy: add camera light sensor patch",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "46ea8904",
+      "full": "46ea8904d361ebe0d2e79cc4a54ea9249815b8b0",
+      "date": "2026-08-29",
+      "subject": "unica: mods: tweaks: disable FM Radio country restrictions",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "eb413062",
+      "full": "eb41306233b6f609acd5c520d54738ae8201c34b",
+      "date": "2026-08-28",
+      "subject": "unica: patches: fmradio: add SEC_FLOATING_FEATURE_FMRADIO_SUPPORT_EXTERNAL_RADIO_CHIPSET check",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "4c6dd38a",
+      "full": "4c6dd38a368563dcde02a9472d11974f2ac71c72",
+      "date": "2026-08-18",
+      "subject": "unica: patches: fmradio: init",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "c108e642",
+      "full": "c108e6428709b3d898c647d99604421a256d2792",
+      "date": "2026-08-17",
+      "subject": "unica: mods: tweaks: fix power menu haptics for DC motors",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "53d9e264",
+      "full": "53d9e2643e5c3e01469ceb97b7df30efe72df855",
+      "date": "2026-09-07",
+      "subject": "Add support for new camera features across dm1q, dm2q, and dm3q targets, including LOG_VIDEO, HLG, and PREVIEW_LUT options. Remove obsolete KernelSU scripts and properties from dm2q target.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "98470895",
+      "full": "98470895e5b5f1c7ca6084d8bffc98d3c2665b04",
+      "date": "2026-09-07",
+      "subject": "Remove local KernelSU boot image support and associated scripts for dm1q, dm2q, and dm3q targets, including the deletion of boot images, customize.sh scripts, and module properties.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "f2af6a7d",
+      "full": "f2af6a7d7da5c96f14821ab5a51cd9ac72cfd724",
+      "date": "2026-09-01",
+      "subject": "Add fstab.qcom and module.prop for dm2q and dm3q targets; implement customize.sh for managing fstab configurations to ensure /data is encryptable, aiding recovery decryption.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "a405c617",
+      "full": "a405c61771247b66c223b5fcd0636149aa7d70ce",
+      "date": "2026-09-01",
+      "subject": "Add local KernelSU boot image support and update module properties in customize.sh for dm2q and dm3q targets; enhance error handling for APK addition.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "8cfcbee7",
+      "full": "8cfcbee7c1279c73a6729bee5c77b12d1993baa9",
+      "date": "2026-09-01",
+      "subject": "Implement local KernelSU boot image support in customize.sh; update module properties for new kernel identification and description.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "725eebc6",
+      "full": "725eebc696fc32eb7c0ced5e1da141239da00774",
+      "date": "2026-08-31",
+      "subject": "Update customize.sh to download and extract kernel from new URL; improve error handling for KernelSU manager APK addition.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "72d67f20",
+      "full": "72d67f20065fecf0db2aeda4ffbbce6b994a1b5e",
+      "date": "2026-08-25",
+      "subject": "Add overlay customization scripts and resources for dm1q target; include framework-res replacement, module properties, and disable instructions.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "27734869",
+      "full": "27734869cdb24b2c67af51829dcbb1e693bab7af",
+      "date": "2026-08-21",
+      "subject": "Refactor inject_catalog.py to simplify wallpaper entry addition; remove featured catalog handling and ensure one catalog tile per image.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "eafc8a57",
+      "full": "eafc8a578fb2b4fb778f140c9bb76a62850f4448",
+      "date": "2026-08-21",
+      "subject": "Add support for Cosine mod with NPL wallpapers and theme trial toggle",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "57f12ac0",
+      "full": "57f12ac06a7317d8a9d84330cf33734233b268ca",
+      "date": "2026-08-20",
+      "subject": "Update configuration and feature files for dm3q target; enable new camera modes, adjust audio settings, and add dynamic brightness configurations. Remove obsolete scripts and introduce new overlay resources for enhanced display and camera functionalities.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "b3c50d86",
+      "full": "b3c50d86daae074dd7c5c7ec52f35cefbe41caaa",
+      "date": "2026-08-20",
+      "subject": "Add NPL wallpapers patching functionality and supporting scripts",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "be5b1004",
+      "full": "be5b10044328dc3357dbde67fede8b4d68510b1b",
+      "date": "2026-08-20",
+      "subject": "Refactor fstab handling in npl_menu.sh to dynamically select fstab file based on target; remove obsolete fstab module.prop; add new fstab.qcom and module.prop for dm1q target to support encryption; introduce customize.sh for fstab management.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "03149499",
+      "full": "03149499b2b1ba82a81c42df7682c9d67427b233",
+      "date": "2026-08-20",
+      "subject": "Add vendor patching functionality to npl_menu.sh and supporting scripts",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "0d687191",
+      "full": "0d6871913dc5a8c906e4cfd3a7c37b4680599ad1",
+      "date": "2026-08-19",
+      "subject": "Update vendor properties for dm1q and dm2q targets to ensure correct device identification.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "7ac9409a",
+      "full": "7ac9409ac643fe97a58a0bda31c4d0135fcbe49e",
+      "date": "2026-08-19",
+      "subject": "Update latest_flashable_zip function to include UN1CA zip files and modify build flags in step_build_rom for APK tool integration",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "474a1f7d",
+      "full": "474a1f7df2a31edb59a81af9d4c37756ddd54a64",
+      "date": "2026-08-19",
+      "subject": "Update build flags in step_build_rom function for APK tool integration",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "37d6f5a3",
+      "full": "37d6f5a306df5af809aee94e9547a8e600e5f7d0",
+      "date": "2026-08-18",
+      "subject": "Add Nepal facts and maintainers information to NPL settings.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "961d2ae4",
+      "full": "961d2ae4ccac9f91dfed08b234d17ebc25b64381",
+      "date": "2026-08-18",
+      "subject": "Update customize scripts to source NPL codename and adjust layout properties.",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "09d12534",
+      "full": "09d12534f373b0d1950c4b48a7c491f666719615",
+      "date": "2026-08-18",
+      "subject": "unica: mods: pif: update default fingerprint",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "8cf39b1b",
+      "full": "8cf39b1ba22044f282b395f08ff34fe29c3c3514",
+      "date": "2026-08-17",
+      "subject": "Add NPL wallpapers feature to menu and scripts",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "940d389f",
+      "full": "940d389fd5c5623b25cf8b1b382ec85db8ccca9e",
+      "date": "2026-08-17",
+      "subject": "Enhance firmware download and APK tool integration",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "51217710",
+      "full": "51217710b5da2d34b97596e5364d52ff056776cd",
+      "date": "2026-08-17",
+      "subject": "Merge UN1CA lapanlima into npl (S23 engine + patches)",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "a9193a5a",
+      "full": "a9193a5acc22926d80edb73889bc35e4690db4d7",
+      "date": "2026-08-17",
+      "subject": "Update Galaxy S23 (dm1q) configuration and scripts",
+      "version": "3.1.0"
+    },
+    {
+      "hash": "e9c1e3f0",
+      "full": "e9c1e3f0564fbf66e642b7a11a300c09683a8fd2",
+      "date": "2026-08-17",
+      "subject": "NPL skin on UN1CA sixteen",
+      "version": "3.1.0"
+    }
+  ]
+}

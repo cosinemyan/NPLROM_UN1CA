@@ -1,0 +1,29 @@
+{
+  "version": "1.0-STABLE · Sagarmatha · base 3.2.0",
+  "since": "f7f7f13f",
+  "sinceDate": null,
+  "sinceCommit": "f7f7f13f",
+  "head": "915a8c82",
+  "built": "261226",
+  "highlights": [],
+  "new": [
+    "Camera zoom transition"
+  ],
+  "improved": [
+    "Camera features",
+    "Galaxy AI modules",
+    "Galaxy AI system components",
+    "Keybox settings",
+    "Keybox support",
+    "Local summary service",
+    "OTA update screen",
+    "On-device AI model",
+    "Paradigm features",
+    "Ported audio",
+    "Root access (KernelSU Next)"
+  ],
+  "removed": [],
+  "newApps": [],
+  "updatedApps": [],
+  "notIncluded": []
+}

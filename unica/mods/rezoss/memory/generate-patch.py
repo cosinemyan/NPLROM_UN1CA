@@ -35,9 +35,22 @@ def edit_method(text, signature, transform):
             raise ValueError(f"Changed registers in {signature}")
     return text[:match.start()] + after + text[match.end():]
 
+def locate(clean, cls):
+    """Find a launcher class in whichever smali dir the current build placed it."""
+    found = sorted(str(p.relative_to(clean)) for p in clean.glob("smali*/" + cls + ".smali"))
+    if len(found) != 1:
+        raise ValueError(f"Expected one launcher class {cls}, found {len(found)}")
+    return found[0]
+
+def helper_slot(clean):
+    """First unused smali_classesN after the launcher's own DEX files."""
+    used = [1] + [int(p.name[len("smali_classes"):]) for p in clean.glob("smali_classes*")
+                  if p.name[len("smali_classes"):].isdigit()]
+    return "smali_classes" + str(max(used) + 1)
+
 def changes(clean):
     files = {}
-    path = "smali_classes3/com/honeyspace/gesture/GestureInputHandler.smali"
+    path = locate(clean, "com/honeyspace/gesture/GestureInputHandler")
     original = (clean / path).read_text()
     def outer(body):
         before = f'''    iget-object p0, p0, {GIH}->gestureSettingsUseCase:Lcom/honeyspace/gesture/usecase/GestureSettingsUseCase;
@@ -58,7 +71,7 @@ def changes(clean):
     move-result p0'''
         return replace_once(body, before, after)
     files[path] = (original, edit_method(original, "private final isMultiFingerGestureEnabled()Z", outer))
-    path = "smali_classes3/com/honeyspace/gesture/multifinger/MultiFingerGestureInputHandler.smali"
+    path = locate(clean, "com/honeyspace/gesture/multifinger/MultiFingerGestureInputHandler")
     original = (clean / path).read_text()
     def tiers(body):
         before = "    .locals 2\n"
@@ -114,23 +127,29 @@ def changes(clean):
     files[path] = (original, changed)
     return files
 
-def main():
-    if len(sys.argv) != 3:
-        raise SystemExit("Usage: generate-patch.py CLEAN_LAUNCHER_DECODE COMPILED_HELPER_SMALI")
-    clean, helpers = map(Path, sys.argv[1:])
+def render(clean, helpers):
+    """helpers maps io/mesalabs/rezoss/memory/*.smali relative paths to smali text."""
     files = changes(clean)
-    if (clean / "smali_classes6").exists():
-        raise ValueError("Launcher already has classes6; choose and validate a free DEX slot")
-    generated = sorted(helpers.rglob("*.smali"))
-    if not generated or any(not str(p.relative_to(helpers)).startswith("io/mesalabs/rezoss/memory/") for p in generated):
+    slot = helper_slot(clean)
+    if not helpers or any(not name.startswith("io/mesalabs/rezoss/memory/") for name in helpers):
         raise ValueError("Helper input missing or contains compile-only stubs")
-    for p in generated:
-        files["smali_classes6/" + str(p.relative_to(helpers))] = ("", p.read_text())
+    if any(clean.glob("smali*/io/mesalabs/rezoss/memory")):
+        raise ValueError("Launcher already contains Memory helpers")
+    for name, text in helpers.items():
+        files[slot + "/" + name] = ("", text)
     patch = "From: UN1CA Rezoss\nSubject: [PATCH] Add independent Memory capture gestures to launcher\n\n"
     for name, (old, new) in sorted(files.items()):
         patch += "diff --git a/" + name + " b/" + name + "\n"
         patch += "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True),
                     fromfile="a/" + name if old else "/dev/null", tofile="b/" + name, n=5))
+    return patch
+
+def main():
+    if len(sys.argv) != 3:
+        raise SystemExit("Usage: generate-patch.py CLEAN_LAUNCHER_DECODE COMPILED_HELPER_SMALI")
+    clean, helper_dir = map(Path, sys.argv[1:])
+    helpers = {str(p.relative_to(helper_dir)): p.read_text() for p in sorted(helper_dir.rglob("*.smali"))}
+    patch = render(clean, helpers)
     output = ROOT / "patches/0001-Add-independent-Memory-capture-gestures.patch"
     if output.exists() and output.read_text() != patch:
         backup = Path("/tmp") / ("rezoss-memory-gesture-patch-" + str(time.time_ns()) + ".bak")

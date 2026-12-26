@@ -12,9 +12,12 @@ fi
 
 REZOSS_MEMORY_ROOT="$MODPATH/memory"
 REZOSS_MEMORY_LAUNCHER="system/priv-app/TouchWizHome_2017/TouchWizHome_2017.apk"
-if [[ "$(sha256sum "$WORK_DIR/system/$REZOSS_MEMORY_LAUNCHER" | cut -d ' ' -f 1)" != \
-        "4630968289288d355aa3f8884ef45679ced56c0b3c0925d96a9a77ca6fcf47cf" ]]; then
-    LOGE "Memory gestures require the validated One UI Home 18.0.07.53; revalidate the patch for this launcher"
+# Firmware updates rebuild One UI Home and services.jar, so neither is pinned
+# by file hash. The launcher patch is re-derived from validated anchors and the
+# side-key target is checked by code-only hash. If either no longer verifies,
+# only that optional hook is skipped; unverified code is never patched.
+if [[ ! -f "$WORK_DIR/system/$REZOSS_MEMORY_LAUNCHER" ]]; then
+    LOGE "Samsung Memory gestures require One UI Home at $REZOSS_MEMORY_LAUNCHER"
     return 1
 fi
 
@@ -48,16 +51,20 @@ fi
 # Reuse Samsung's existing Volume Up + Power rule; configured accessibility
 # targets and regional shutdown retain priority. Standard services.jar patching
 # keeps this composable with the other framework mods in the shared decode.
-LOG "- Adding Memory Volume Up + Side voice capture (accessibility has priority)"
 DECODE_APK "system" "system/framework/services.jar" || return 1
-python3 "$REZOSS_MEMORY_ROOT/sidekey/check-target.py" \
-    "$APKTOOL_DIR/system/framework/services.jar" || return 1
-LC_ALL=C patch --dry-run --fuzz=0 -p1 -N --forward \
-    -d "$APKTOOL_DIR/system/framework/services.jar" \
-    < "$REZOSS_MEMORY_ROOT/sidekey/0001-Add-Memory-volume-up-side-key.patch" || return 1
-APPLY_PATCH "system" "system/framework/services.jar" \
-    "$REZOSS_MEMORY_ROOT/sidekey/0001-Add-Memory-volume-up-side-key.patch" || return 1
+if python3 "$REZOSS_MEMORY_ROOT/sidekey/check-target.py" \
+        "$APKTOOL_DIR/system/framework/services.jar" &&
+        LC_ALL=C patch --dry-run --fuzz=0 -p1 -N --forward \
+        -d "$APKTOOL_DIR/system/framework/services.jar" \
+        < "$REZOSS_MEMORY_ROOT/sidekey/0001-Add-Memory-volume-up-side-key.patch" > /dev/null; then
+    LOG "- Adding Memory Volume Up + Side voice capture (accessibility has priority)"
+    APPLY_PATCH "system" "system/framework/services.jar" \
+        "$REZOSS_MEMORY_ROOT/sidekey/0001-Add-Memory-volume-up-side-key.patch" || return 1
+else
+    LOGW "Skipping Memory Volume Up + Side shortcut: services.jar key policy changed; revalidate sidekey/"
+fi
 REZOSS_MEMORY_STAGE=$(mktemp -d /tmp/rezoss-memory-stage.XXXXXX) || return 1
+REGISTER_TMP_CLEANUP "$REZOSS_MEMORY_STAGE"
 mkdir -p "$REZOSS_MEMORY_STAGE/system/system/priv-app/TouchWizHome_2017" || return 1
 mkdir -p "$REZOSS_MEMORY_STAGE/system/system/priv-app/Memory" || return 1
 cat "$REZOSS_MEMORY_ROOT/system/system/priv-app/Memory/Memory.apk.00" \
@@ -66,8 +73,12 @@ cat "$REZOSS_MEMORY_ROOT/system/system/priv-app/Memory/Memory.apk.00" \
 LOG "- Adding Memory .48 UN1CA AI backend and isolated failure fallback"
 bash "$REZOSS_MEMORY_ROOT/prepare-memory.sh" "$REZOSS_MEMORY_STAGE/Memory-v48-original.apk" \
     "$REZOSS_MEMORY_STAGE/system/system/priv-app/Memory/Memory.apk" || return 1
-bash "$REZOSS_MEMORY_ROOT/prepare-launcher.sh" "$WORK_DIR/system/$REZOSS_MEMORY_LAUNCHER" \
-    "$REZOSS_MEMORY_STAGE/system/$REZOSS_MEMORY_LAUNCHER" || return 1
+REZOSS_MEMORY_GESTURES=true
+if ! bash "$REZOSS_MEMORY_ROOT/prepare-launcher.sh" "$WORK_DIR/system/$REZOSS_MEMORY_LAUNCHER" \
+        "$REZOSS_MEMORY_STAGE/system/$REZOSS_MEMORY_LAUNCHER"; then
+    LOGW "Skipping Memory three-finger gestures: One UI Home no longer matches the validated hooks"
+    REZOSS_MEMORY_GESTURES=false
+fi
 
 SET_METADATA "system" "system/priv-app/Memory" 0 0 755 "u:object_r:system_file:s0" || return 1
 ADD_TO_WORK_DIR "$REZOSS_MEMORY_STAGE" "system" "system/priv-app/Memory/Memory.apk" 0 0 644 "u:object_r:system_file:s0" || return 1
@@ -78,16 +89,18 @@ if ! grep -q 'package="com.samsung.android.app.memory"' "$REZOSS_MEMORY_PRELOAD_
     sed -i '/^[[:space:]]*<\/config>[[:space:]]*$/i\    <allowed-system-preload package="com.samsung.android.app.memory"/>' "$REZOSS_MEMORY_PRELOAD_CONFIG" || return 1
 fi
 
-LOG "- Adding Memory three-finger down/screen, right/voice, left/camera gestures"
-ADD_TO_WORK_DIR "$REZOSS_MEMORY_STAGE" "system" "$REZOSS_MEMORY_LAUNCHER" 0 0 644 "u:object_r:system_file:s0" || return 1
-# Compiled profiles no longer match the patched gesture DEX.
-if [[ -d "$WORK_DIR/system/${REZOSS_MEMORY_LAUNCHER%/*}/oat" ]]; then
-    DELETE_FROM_WORK_DIR "system" "${REZOSS_MEMORY_LAUNCHER%/*}/oat" || return 1
-fi
-for REZOSS_MEMORY_PROFILE in "$REZOSS_MEMORY_LAUNCHER.prof" "$REZOSS_MEMORY_LAUNCHER.bprof"; do
-    if [[ -f "$WORK_DIR/system/$REZOSS_MEMORY_PROFILE" ]]; then
-        DELETE_FROM_WORK_DIR "system" "$REZOSS_MEMORY_PROFILE" || return 1
+if $REZOSS_MEMORY_GESTURES; then
+    LOG "- Adding Memory three-finger down/screen, right/voice, left/camera gestures"
+    ADD_TO_WORK_DIR "$REZOSS_MEMORY_STAGE" "system" "$REZOSS_MEMORY_LAUNCHER" 0 0 644 "u:object_r:system_file:s0" || return 1
+    # Compiled profiles no longer match the patched gesture DEX.
+    if [[ -d "$WORK_DIR/system/${REZOSS_MEMORY_LAUNCHER%/*}/oat" ]]; then
+        DELETE_FROM_WORK_DIR "system" "${REZOSS_MEMORY_LAUNCHER%/*}/oat" || return 1
     fi
-done
+    for REZOSS_MEMORY_PROFILE in "$REZOSS_MEMORY_LAUNCHER.prof" "$REZOSS_MEMORY_LAUNCHER.bprof"; do
+        if [[ -f "$WORK_DIR/system/$REZOSS_MEMORY_PROFILE" ]]; then
+            DELETE_FROM_WORK_DIR "system" "$REZOSS_MEMORY_PROFILE" || return 1
+        fi
+    done
+fi
 
-unset MEMORY_SHA256 REZOSS_MEMORY_ROOT REZOSS_MEMORY_LAUNCHER REZOSS_MEMORY_STAGE REZOSS_MEMORY_PROFILE REZOSS_MEMORY_PRELOAD_CONFIG
+unset MEMORY_SHA256 REZOSS_MEMORY_ROOT REZOSS_MEMORY_LAUNCHER REZOSS_MEMORY_STAGE REZOSS_MEMORY_PROFILE REZOSS_MEMORY_PRELOAD_CONFIG REZOSS_MEMORY_GESTURES

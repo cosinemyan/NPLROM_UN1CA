@@ -5,6 +5,22 @@
 # [
 source "$SRC_DIR/scripts/utils/build_utils.sh" || exit 1
 
+# Integrity protection and the ZIP changelog are opt-in for this invocation.
+export NPL_PACKAGE_SHA=false
+export NPL_CHANGELOG=false
+export UNICA_PACKAGE_SHA=false
+export UNICA_CHANGELOG=false
+for option in "$@"; do
+    if [[ "$option" == "-sha" ]]; then
+        export NPL_PACKAGE_SHA=true
+        export UNICA_PACKAGE_SHA=true
+    fi
+    if [[ "$option" == "-c" ]] || [[ "$option" == "--changelog" ]]; then
+        export NPL_CHANGELOG=true
+        export UNICA_CHANGELOG=true
+    fi
+done
+
 FORCE=false
 BUILD_ROM=false
 BUILD_TARGET_FILES=true
@@ -39,6 +55,8 @@ PREPARE_SCRIPT()
             BUILD_TARGET_FILES=false
             BUILD_FLASHABLE_ZIP=false
             BUILD_DIRECT_FLASHABLE_ZIP=true
+        elif [[ "$1" == "-sha" ]] || [[ "$1" == "-c" ]] || [[ "$1" == "--changelog" ]]; then
+            : # Already exported above.
         else
             if [[ "$1" == "-"* ]]; then
                 LOGE "Unknown option: $1"
@@ -76,10 +94,22 @@ PRINT_USAGE()
     echo " -x, --no-target-files : Do not build target-files zip" >&2
     echo " -z, --build-rom-zip : Build flashable zip" >&2
     echo " -r, --build-rom-direct : Build flashable zip directly without target-files zip" >&2
+    echo " -sha : Check ZIP payloads in recovery and write a .sha256 file" >&2
+    echo " -c, --changelog : Add unica/changelog.txt to the ZIP" >&2
 }
 # ]
 
 PREPARE_SCRIPT "$@"
+if $NPL_PACKAGE_SHA; then
+    case "$TARGET_CODENAME" in
+        dm1q|dm2q|dm3q) ;;
+        *) LOGE "-sha supports dm1q, dm2q, and dm3q"; exit 1 ;;
+    esac
+    $BUILD_FLASHABLE_ZIP || $BUILD_DIRECT_FLASHABLE_ZIP || { LOGE "-sha requires -r or -z"; exit 1; }
+fi
+if $NPL_CHANGELOG; then
+    $BUILD_FLASHABLE_ZIP || $BUILD_DIRECT_FLASHABLE_ZIP || { LOGE "-c requires -r or -z"; exit 1; }
+fi
 
 if $FORCE; then
     BUILD_ROM=true

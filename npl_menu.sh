@@ -297,6 +297,9 @@ print_build_artifacts() {
     flash_size="$(du -h "$flash" 2>/dev/null | awk '{print $1}')"
     echo -e "  ${GREEN}Share in community:${RESET} ${flash#$SRC_DIR/}"
     echo -e "  ${DIM}${flash_size} — signed flashable ZIP for Odin / recovery${RESET}"
+    if [ -f "${flash}.sha256" ]; then
+      echo -e "  ${DIM}SHA-256: $(cut -d ' ' -f 1 "${flash}.sha256")${RESET}"
+    fi
   else
     echo -e "  ${YELLOW}No flashable ZIP found in out/ yet.${RESET}"
   fi
@@ -804,11 +807,11 @@ step_build_rom() {
     echo -e "  ${DIM}FW mode=${FW_MODE}  SOURCE=${SOURCE_FIRMWARE}${RESET}"
     echo -e "  ${DIM}TARGET=${TARGET_FIRMWARE}${RESET}"
     echo ""
-    echo -e "  ${BOLD}[1]${RESET}  Normal build  ${DIM}(make_rom -z; skips if no skin/target changes)${RESET}"
-    echo -e "  ${BOLD}[2]${RESET}  Force rebuild  ${DIM}(-f -z; wipes apktool + .completed)${RESET}"
-    echo -e "  ${BOLD}[3]${RESET}  Wipe apktool only, then force rebuild"
-    echo -e "  ${BOLD}[4]${RESET}  Build OTA from the two newest full ZIP releases"
-    echo -e "  ${BOLD}[5]${RESET}  Debug force rebuild  ${DIM}(--debug -f -z; adb + logcat during boot, unsigned zip)${RESET}"
+    echo -e "  ${BOLD}[1]${RESET}  Normal build  ${DIM}(-z -sha -c; skips if no skin/target changes)${RESET}"
+    echo -e "  ${BOLD}[2]${RESET}  Force rebuild  ${DIM}(-f -z -sha -c; wipes apktool + .completed)${RESET}"
+    echo -e "  ${BOLD}[3]${RESET}  Wipe apktool only, then force rebuild  ${DIM}(-sha -c)${RESET}"
+    echo -e "  ${BOLD}[4]${RESET}  Build OTA from the two newest full ZIP releases  ${DIM}(-sha -c)${RESET}"
+    echo -e "  ${BOLD}[5]${RESET}  Debug force rebuild  ${DIM}(--debug -f -z; no SHA-256 or changelog)${RESET}"
     echo -e "  ${BOLD}[0]${RESET}  Back to main menu"
     echo ""
     echo -e -n "  ${BOLD}Choice [1]:${RESET} "
@@ -819,7 +822,9 @@ step_build_rom() {
     esac
 
     if [[ "$build_choice" == "4" ]]; then
+        export NPL_PACKAGE_SHA=true NPL_CHANGELOG=true UNICA_PACKAGE_SHA=true UNICA_CHANGELOG=true
         echo -e "\n  ${CYAN}▶ source buildenv.sh ${SELECTED_TARGET} && scripts/build_release_ota.sh --auto${RESET}"
+        echo -e "  ${DIM}SHA-256 preflight and changelog enabled${RESET}"
         echo -e "  ${DIM}Logging to out/.npl_last_build.log${RESET}\n"
         mkdir -p "$OUT_DIR"
         export SRC_DIR OUT_DIR FW_DIR TMP_DIR WORK_DIR APKTOOL_DIR TOOLS_DIR SECURITY_DIR ODIN_DIR
@@ -845,14 +850,14 @@ step_build_rom() {
         return
     fi
 
-    local flags=("-z")
+    local flags=("-z" "-sha" "-c")
     case "$build_choice" in
-      2) flags=("-f" "-z") ;;
+      2) flags=("-f" "-z" "-sha" "-c") ;;
       3)
         echo -e "\n  ${CYAN}▶ rm -rf out/target/${SELECTED_TARGET}/apktool …/.completed${RESET}"
         rm -rf "$OUT_DIR/target/$SELECTED_TARGET/apktool"
         rm -f "$OUT_DIR/target/$SELECTED_TARGET/work_dir/.completed"
-        flags=("-f" "-z")
+        flags=("-f" "-z" "-sha" "-c")
         ;;
       5)
         NPL_DEBUG=true
@@ -1715,6 +1720,34 @@ step_patch_kernel_fastboot() {
   press_enter
 }
 
+step_update_site() {
+  clear_screen
+  print_header
+  echo -e "  ${BOLD}Update website${RESET}"
+  echo -e "  ${DIM}──────────────────────────────────────────${RESET}"
+  echo ""
+  echo -e "  Regenerates the commit changelog, release notes, and any SHA-256"
+  echo -e "  that can be read from a local ZIP listed on the downloads page."
+  echo ""
+  if [ ! -d "$SRC_DIR/website" ]; then
+    echo -e "  ${RED}website/ is missing.${RESET}"
+    press_enter
+    return
+  fi
+  if ! command -v node >/dev/null 2>&1; then
+    echo -e "  ${RED}node is required to update the website.${RESET}"
+    press_enter
+    return
+  fi
+  if (cd "$SRC_DIR/website" && node scripts/update-site.mjs); then
+    echo -e "\n  ${GREEN}✔ Website data updated.${RESET}"
+    echo -e "  ${DIM}Commit changelog, release notes, and matching download hashes are in website/src/data/.${RESET}"
+  else
+    echo -e "\n  ${RED}Website update failed.${RESET}"
+  fi
+  press_enter
+}
+
 step_reset() {
   echo -e "\n  ${YELLOW}Reset build state? This won't delete downloaded firmware. [y/N]:${RESET} "
   read -r confirm
@@ -1751,6 +1784,7 @@ main_menu() {
     echo -e "  ${BOLD}[a]${RESET}  APK patch  ${DIM}(wallpaper / settings / theme)${RESET}"
     echo -e "  ${BOLD}[p]${RESET}  Patch vendor in existing ZIP  ${DIM}(build.prop / fstab — no ROM rebuild)${RESET}"
     echo -e "  ${BOLD}[k]${RESET}  Kernel fastboot patch  ${DIM}(Edgars / KSU images only — no ROM rebuild)${RESET}"
+    echo -e "  ${BOLD}[s]${RESET}  Update website  ${DIM}(changelog, release notes, SHA-256)${RESET}"
     echo -e "  ${BOLD}[r]${RESET}  Reset build state"
     echo -e "  ${BOLD}[q]${RESET}  Quit"
     echo ""
@@ -1778,6 +1812,7 @@ main_menu() {
       w|W) step_apk_wallpaper ;;
       p|P) step_patch_vendor ;;
       k|K) step_patch_kernel_fastboot ;;
+      s|S) step_update_site ;;
       r|R) step_reset ;;
       q|Q)
         echo -e "\n  ${DIM}Goodbye.${RESET}\n"
