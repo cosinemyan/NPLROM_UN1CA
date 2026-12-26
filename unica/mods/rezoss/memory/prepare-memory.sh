@@ -36,7 +36,14 @@ javac --release 8 -encoding UTF-8 -classpath "$MEMORY_AI_ANDROID_JAR" -d "$MEMOR
 # Compile-only app signatures are excluded. Only io/ helpers enter this DEX.
 jar cf "$MEMORY_AI_TMP/helpers.jar" -C "$MEMORY_AI_TMP/classes" io
 "${D8:-$MEMORY_AI_TOOLS/d8}" --min-api 35 --lib "$MEMORY_AI_ANDROID_JAR" --output "$MEMORY_AI_TMP/dex" "$MEMORY_AI_TMP/helpers.jar"
-baksmali disassemble --api 35 "$MEMORY_AI_TMP/dex/classes.dex" -o "$MEMORY_AI_TMP/helper-smali"
+if command -v baksmali >/dev/null 2>&1; then
+    baksmali disassemble --api 35 "$MEMORY_AI_TMP/dex/classes.dex" -o "$MEMORY_AI_TMP/helper-smali"
+else
+    # Use the disassembler bundled with the ROM builder's apktool.
+    java -Xmx1024M -Dfile.encoding=utf-8 -cp "$SRC_DIR/out/tools/bin/apktool.jar" \
+        com.android.tools.smali.baksmali.Main disassemble --api 35 \
+        "$MEMORY_AI_TMP/dex/classes.dex" -o "$MEMORY_AI_TMP/helper-smali"
+fi
 python3 "$MEMORY_AI_SOURCE/ai/tests/verify-linkage.py" "$MEMORY_AI_TMP/decoded" "$MEMORY_AI_TMP/helper-smali"
 "$MEMORY_AI_APKTOOL" b -j 4 -p "$MEMORY_AI_FRAMEWORK" "$MEMORY_AI_TMP/decoded" -o "$MEMORY_AI_TMP/rebuilt.apk"
 python3 "$MEMORY_AI_SOURCE/ai/package-memory.py" "$MEMORY_AI_INPUT" "$MEMORY_AI_TMP/rebuilt.apk" "$MEMORY_AI_TMP/dex/classes.dex" "$MEMORY_AI_TMP/unsigned.apk"

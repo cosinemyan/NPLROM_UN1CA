@@ -25,8 +25,14 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def prepare(base, work, stage, backup):
+def prepare(base, work, stage, backup, firmware=None):
     manifest = json.loads((base / "manifest.json").read_text())
+    # Accept pinned modules and untouched modules from the selected target
+    # firmware. The ABI check below still validates compatibility with the kernel.
+    stock = {name: {expected} for name, expected in manifest["stock_modules"].items()}
+    if firmware is not None:
+        for name in stock:
+            stock[name].add(digest((firmware / name).read_bytes()))
     payload = base / "vendor_dlkm/lib/modules"
     target = work / "vendor_dlkm/lib/modules"
     names = list(manifest["modules"])
@@ -43,15 +49,20 @@ def prepare(base, work, stage, backup):
     for name, expected in manifest["modules"].items():
         require(digest((payload / name).read_bytes()) == expected,
                 f"Candidate module checksum mismatch: {name}")
+    updated = []
     for name, expected in manifest["stock_modules"].items():
         actual = digest((target / name).read_bytes())
-        allowed = {expected}
+        allowed = set(stock[name])
         if name in manifest["modules"]:
             allowed.add(manifest["modules"][name])  # Repeat invocation is safe.
             # Permit replacing the exact earlier experimental payload in an
             # incremental working tree, without accepting other vendor drivers.
             allowed.update(manifest.get("superseded_modules", {}).get(name, []))
         require(actual in allowed, f"Unvalidated vendor dependency: {name}")
+        if actual != expected and actual in stock[name]:
+            updated.append(name)
+    if updated:
+        print("Using selected target firmware modules: " + ", ".join(updated))
     for name in names:
         if (target / name).exists() and name not in manifest["stock_modules"]:
             allowed = {manifest["modules"][name]}
@@ -134,8 +145,7 @@ def prepare(base, work, stage, backup):
                                  else f"softdep {owner} {value}")
         metadata[filename] = "\n".join(lines) + "\n"
     # All input and graph validation precedes backup or staging writes.
-    original = manifest["stock_modules"][Path(qca).name]
-    if digest((target / Path(qca).name).read_bytes()) == original:
+    if digest((target / Path(qca).name).read_bytes()) in stock[Path(qca).name]:
         backup.mkdir(parents=True, exist_ok=True)
         saved = Path(tempfile.mkdtemp(prefix="stock-", dir=backup))
         for name in (*files, Path(qca).name):
@@ -155,9 +165,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("base", "work", "stage", "backup"):
         parser.add_argument("--" + option, type=Path, required=True)
+    parser.add_argument("--firmware", type=Path,
+                        help="untouched target firmware vendor_dlkm/lib/modules")
     args = parser.parse_args()
     try:
-        prepare(args.base, args.work, args.stage, args.backup)
+        prepare(args.base, args.work, args.stage, args.backup, args.firmware)
     except (ValueError, OSError, EOFError, struct.error, zlib.error,
             subprocess.CalledProcessError) as error:
         parser.exit(1, f"Wondertap validation failed: {error}\n")

@@ -38,7 +38,13 @@ mapfile -t MEMORY_JAVA < <(find "$MEMORY_SOURCE/java" "$MEMORY_BUILD/stubs" -nam
 javac --release 8 -encoding UTF-8 -classpath "$MEMORY_ANDROID_JAR" -d "$MEMORY_BUILD/classes" "${MEMORY_JAVA[@]}"
 jar cf "$MEMORY_BUILD/helpers.jar" -C "$MEMORY_BUILD/classes" io
 "$MEMORY_D8" --min-api 35 --lib "$MEMORY_ANDROID_JAR" --output "$MEMORY_BUILD/dex" "$MEMORY_BUILD/helpers.jar"
-baksmali disassemble --api 35 "$MEMORY_BUILD/dex/classes.dex" -o "$MEMORY_BUILD/smali"
+if command -v baksmali >/dev/null 2>&1; then
+    baksmali disassemble --api 35 "$MEMORY_BUILD/dex/classes.dex" -o "$MEMORY_BUILD/smali"
+else
+    java -Xmx1024M -Dfile.encoding=utf-8 -cp "$SRC_DIR/out/tools/bin/apktool.jar" \
+        com.android.tools.smali.baksmali.Main disassemble --api 35 \
+        "$MEMORY_BUILD/dex/classes.dex" -o "$MEMORY_BUILD/smali"
+fi
 python3 "$MEMORY_SOURCE/generate-patch.py" "$1" "$MEMORY_BUILD/smali"
 bash "$MEMORY_SOURCE/tests/run.sh"
 echo "Memory helper compiler output: $MEMORY_BUILD"

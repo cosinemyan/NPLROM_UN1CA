@@ -15,8 +15,19 @@ _REZOSS_INTEGRATE_WONDERTAP()
     local STAGE
     STAGE="$(mktemp -d "$TMP_DIR/wondertap.XXXXXX")" || return 1
     LOG "- Validating experimental Wondertap kernel and vendor modules"
+    local -a FIRMWARE_ARGS=()
+    if [[ -n "${TARGET_FIRMWARE:-}" ]]; then
+        local FW_MODEL="${TARGET_FIRMWARE%%/*}"
+        local FW_REST="${TARGET_FIRMWARE#*/}"
+        local FW_CSC="${FW_REST%%/*}"
+        local FW_MODULES="${FW_DIR:-$SRC_DIR/out/fw}/${FW_MODEL}_${FW_CSC}/vendor_dlkm/lib/modules"
+        if [[ -d "$FW_MODULES" ]]; then
+            FIRMWARE_ARGS=(--firmware "$FW_MODULES")
+        fi
+    fi
     python3 "$BASE/prepare.py" --base "$BASE" --work "$WORK_DIR" \
-        --stage "$STAGE" --backup "$SRC_DIR/out/archived/wondertap-rom-stock" || return 1
+        --stage "$STAGE" --backup "$SRC_DIR/out/archived/wondertap-rom-stock" \
+        "${FIRMWARE_ARGS[@]}" || return 1
     local FILE
     for FILE in qca_cld3_kiwi_v2.ko s23u_wonder_provider.ko wonder.ko \
         modules.dep modules.load modules.alias modules.softdep; do

@@ -22,9 +22,13 @@ DECODE_APK "system" "system/priv-app/SecSettings/SecSettings.apk"
 
 # Relax SDHMS uses the inspected dm3q persistent process, with no root shell,
 # kernel changes or cross-app data writes. Reject an unreviewed SDHMS ABI.
+# The check inspects the decoded policy contract, so firmware rebuilds that
+# keep the same SDHMS logic pass without re-pinning an APK hash.
 if [[ "$TARGET_CODENAME" == "dm3q" ]]; then
+    DECODE_APK "system" "system/priv-app/SamsungDeviceHealthManagerService/SamsungDeviceHealthManagerService.apk" \
+        || ABORT "Failed to decode SDHMS"
     python3 "$MODPATH/thermal/verify-input.py" \
-        "$WORK_DIR/system/system/priv-app/SamsungDeviceHealthManagerService/SamsungDeviceHealthManagerService.apk" \
+        "$APKTOOL_DIR/system/priv-app/SamsungDeviceHealthManagerService/SamsungDeviceHealthManagerService.apk" \
         || ABORT "Relax SDHMS firmware compatibility check failed"
     APPLY_PATCH "system" "system/priv-app/SamsungDeviceHealthManagerService/SamsungDeviceHealthManagerService.apk" \
         "$MODPATH/thermal/patches/0001-Add-protected-SDHMS-policy-switch.patch" \

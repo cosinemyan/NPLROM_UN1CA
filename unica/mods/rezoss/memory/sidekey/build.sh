@@ -63,6 +63,12 @@ mapfile -t MEMORY_KEY_JAVA < <(find "$MEMORY_KEY_SOURCE/java" "$MEMORY_KEY_BUILD
 javac --release 8 -encoding UTF-8 -classpath "$MEMORY_KEY_ANDROID_JAR" -d "$MEMORY_KEY_BUILD/classes" "${MEMORY_KEY_JAVA[@]}"
 jar cf "$MEMORY_KEY_BUILD/helpers.jar" -C "$MEMORY_KEY_BUILD/classes" io
 "$MEMORY_KEY_D8" --min-api 35 --lib "$MEMORY_KEY_ANDROID_JAR" --output "$MEMORY_KEY_BUILD/dex" "$MEMORY_KEY_BUILD/helpers.jar"
-baksmali disassemble --api 35 "$MEMORY_KEY_BUILD/dex/classes.dex" -o "$MEMORY_KEY_BUILD/smali"
+if command -v baksmali >/dev/null 2>&1; then
+    baksmali disassemble --api 35 "$MEMORY_KEY_BUILD/dex/classes.dex" -o "$MEMORY_KEY_BUILD/smali"
+else
+    java -Xmx1024M -Dfile.encoding=utf-8 -cp "$SRC_DIR/out/tools/bin/apktool.jar" \
+        com.android.tools.smali.baksmali.Main disassemble --api 35 \
+        "$MEMORY_KEY_BUILD/dex/classes.dex" -o "$MEMORY_KEY_BUILD/smali"
+fi
 python3 "$MEMORY_KEY_SOURCE/generate-patch.py" "$1" "$MEMORY_KEY_BUILD/smali"
 echo "Memory side-key compiler output: $MEMORY_KEY_BUILD"

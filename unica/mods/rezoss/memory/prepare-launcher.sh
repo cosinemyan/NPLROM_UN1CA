@@ -29,8 +29,15 @@ LC_ALL=C patch --fuzz=0 --no-backup-if-mismatch -p1 -d "$MEMORY_PORT_TMP/decoded
 MEMORY_PORT_GESTURE_DEX="${MEMORY_PORT_GESTURE/smali_/}.dex"
 MEMORY_PORT_HELPER_DEX="${MEMORY_PORT_HELPER/smali_/}.dex"
 [[ "$MEMORY_PORT_GESTURE" != smali ]] || MEMORY_PORT_GESTURE_DEX=classes.dex
-smali assemble --api 35 "$MEMORY_PORT_TMP/decoded/$MEMORY_PORT_GESTURE" -o "$MEMORY_PORT_TMP/$MEMORY_PORT_GESTURE_DEX"
-smali assemble --api 35 "$MEMORY_PORT_TMP/decoded/$MEMORY_PORT_HELPER" -o "$MEMORY_PORT_TMP/$MEMORY_PORT_HELPER_DEX"
+MEMORY_PORT_ASSEMBLE=(smali assemble --api 35)
+if ! command -v smali >/dev/null 2>&1; then
+    # apktool's assembler writes DEX 039 for API 29, matching the stock launcher.
+    # Its newer API levels produce DEX headers that this ART rejects.
+    MEMORY_PORT_ASSEMBLE=(java -Xmx1024M -Dfile.encoding=utf-8 -cp "$SRC_DIR/out/tools/bin/apktool.jar"
+        com.android.tools.smali.smali.Main assemble --api 29)
+fi
+"${MEMORY_PORT_ASSEMBLE[@]}" "$MEMORY_PORT_TMP/decoded/$MEMORY_PORT_GESTURE" -o "$MEMORY_PORT_TMP/$MEMORY_PORT_GESTURE_DEX"
+"${MEMORY_PORT_ASSEMBLE[@]}" "$MEMORY_PORT_TMP/decoded/$MEMORY_PORT_HELPER" -o "$MEMORY_PORT_TMP/$MEMORY_PORT_HELPER_DEX"
 python3 "$MEMORY_PORT_SOURCE/package-dex.py" "$MEMORY_PORT_INPUT" \
     "$MEMORY_PORT_TMP/$MEMORY_PORT_GESTURE_DEX" "$MEMORY_PORT_TMP/$MEMORY_PORT_HELPER_DEX" "$MEMORY_PORT_TMP/unsigned.apk"
 MEMORY_PORT_CERT=aosp
